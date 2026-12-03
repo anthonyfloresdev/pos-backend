@@ -11,9 +11,9 @@ public interface InvoiceService {
 
     Page<InvoiceDTO> getAllInvoices(int page, int size);
 
-    Page<InvoiceDTO> getAllInvoicesOfUser(int page, int size, String uid, LocalDate initialDate, LocalDate endDate);
+    Page<InvoiceDTO> getAllInvoicesOfUser(int page, int size, String username, LocalDate initialDate, LocalDate endDate);
 
-    BigDecimal getTotalAmountInvoicesOfUser(String uid, LocalDate initialDate, LocalDate endDate);
+    BigDecimal getTotalAmountInvoicesOfUser(String username, LocalDate initialDate, LocalDate endDate);
 
     InvoiceDTO getInvoice(String uid);
 

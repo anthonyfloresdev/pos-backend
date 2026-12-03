@@ -13,13 +13,13 @@ public interface ItemService {
 
     Page<ItemDTO> getAllItems(int page, int size, ItemType type);
 
-    Page<ItemDTO> getAllItemsOfUser(int page, int size, String uid);
+    Page<ItemDTO> getAllItemsOfUser(int page, int size, String username);
 
-    Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String uid);
+    Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String username);
 
-    Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String uid, String search);
+    Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String username, String search);
 
-    Page<ItemDTO> getAllItemsOfUserAndSearch(int page, int size, String uid, String search);
+    Page<ItemDTO> getAllItemsOfUserAndSearch(int page, int size, String username, String search);
 
     ItemDTO getItem(String uid);
 

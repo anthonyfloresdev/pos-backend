@@ -11,7 +11,7 @@ public interface UserService {
 
     Page<UserDTO> getAllUsers(int page, int size, RoleUser role);
 
-    Page<UserDTO> getAllUsersOfUser(int page, int size, String uid);
+    Page<UserDTO> getAllUsersOfUser(int page, int size, String username);
 
     UserDTO getUser(String uid);
 

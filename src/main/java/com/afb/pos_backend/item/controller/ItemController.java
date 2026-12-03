@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -26,6 +27,7 @@ public class ItemController {
         return ResponseEntity.status(HttpStatus.OK).body(service.createItem(item));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping(path = "", produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<Page<ItemDTO>> getAllItems(
             @RequestParam(defaultValue = "0") int page,

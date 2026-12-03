@@ -36,7 +36,7 @@ public class AuthenticationService {
         String username = jwtService.extractUsername(refreshToken);
         UserDetails user = userService.loadUserByUsername(username);
 
-        if (!jwtService.isTokenValid(refreshToken, username)) {
+        if (!user.isEnabled() || !jwtService.isTokenValid(refreshToken, username)) {
             throw new AuthenticationException("El refresh token es inválido o está expirado.") {
             };
         }

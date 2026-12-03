@@ -2,6 +2,7 @@ package com.afb.pos_backend.item.service.implement;
 
 import com.afb.pos_backend.common.constant.MessageConstant;
 import com.afb.pos_backend.common.dto.ItemType;
+import com.afb.pos_backend.common.security.CurrentUserProvider;
 import com.afb.pos_backend.config.exception.model.BadRequestException;
 import com.afb.pos_backend.config.exception.model.DuplicateResourceException;
 import com.afb.pos_backend.config.exception.model.NotFoundException;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ItemServiceImplementation implements ItemService {
     private final ItemRepository repository;
     private final ModelMapper mapper;
+    private final CurrentUserProvider currentUser;
 
     @Override
     public ItemDTO createItem(ItemDTO item) {
@@ -76,48 +78,40 @@ public class ItemServiceImplementation implements ItemService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ItemDTO> getAllItemsOfUser(int page, int size, String uid) {
-        if (uid == null || uid.isBlank()) {
-            throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "el identificador del usuario"));
-        }
+    public Page<ItemDTO> getAllItemsOfUser(int page, int size, String username) {
+        String owner = currentUser.resolveOwner(username);
         Pageable pageable = PageRequest.of(page, size);
-        Page<Item> itemsEntities = repository.findByCreatedBy(pageable, uid);
+        Page<Item> itemsEntities = repository.findByCreatedBy(pageable, owner);
         return itemsEntities.map(itemEntity -> mapper.map(itemEntity, ItemDTO.class));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String uid) {
-        if (uid == null || uid.isBlank()) {
-            throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "el identificador del usuario"));
-        }
+    public Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String username) {
+        String owner = currentUser.resolveOwner(username);
         Pageable pageable = PageRequest.of(page, size);
-        Page<Item> itemsEntities = repository.findByTypeAndCreatedByAndActiveTrue(pageable, type, uid);
+        Page<Item> itemsEntities = repository.findByTypeAndCreatedByAndActiveTrue(pageable, type, owner);
         return itemsEntities.map(itemEntity -> mapper.map(itemEntity, ItemDTO.class));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String uid, String search) {
-        if (uid == null || uid.isBlank()) {
-            throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "el identificador del usuario"));
-        }
+    public Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String username, String search) {
+        String owner = currentUser.resolveOwner(username);
         Pageable pageable = PageRequest.of(page, size);
-        Page<Item> itemsEntities = repository.findByTypeAndCreatedByAndActiveTrueAndNameContainingIgnoreCase(pageable, type, uid, search);
+        Page<Item> itemsEntities = repository.findByTypeAndCreatedByAndActiveTrueAndNameContainingIgnoreCase(pageable, type, owner, search);
         return itemsEntities.map(itemEntity -> mapper.map(itemEntity, ItemDTO.class));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ItemDTO> getAllItemsOfUserAndSearch(int page, int size, String uid, String search) {
-        if (uid == null || uid.isBlank()) {
-            throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "el identificador del usuario"));
-        }
+    public Page<ItemDTO> getAllItemsOfUserAndSearch(int page, int size, String username, String search) {
         if (search == null) {
             throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "parámetro de búsqueda"));
         }
+        String owner = currentUser.resolveOwner(username);
         Pageable pageable = PageRequest.of(page, size);
-        Page<Item> itemsEntities = repository.findByCreatedByAndActiveTrueAndNameContainingIgnoreCase(pageable, uid, search);
+        Page<Item> itemsEntities = repository.findByCreatedByAndActiveTrueAndNameContainingIgnoreCase(pageable, owner, search);
         return itemsEntities.map(itemEntity -> mapper.map(itemEntity, ItemDTO.class));
     }
 
@@ -127,8 +121,7 @@ public class ItemServiceImplementation implements ItemService {
         if (uid == null || uid.isBlank()) {
             throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "identificador del artículo"));
         }
-        Item itemEntity = repository.findById(uid).orElseThrow(() -> new NotFoundException(String.format(MessageConstant.NOT_FOUND_ERROR, "artículo")));
-        return mapper.map(itemEntity, ItemDTO.class);
+        return mapper.map(findAccessibleItem(uid), ItemDTO.class);
     }
 
     @Override
@@ -136,12 +129,8 @@ public class ItemServiceImplementation implements ItemService {
         if (item.getId() == null || item.getId().isBlank()) {
             throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "identificador del artículo"));
         }
-        boolean itemExists = repository.existsById(item.getId());
-        if (!itemExists) {
-            throw new NotFoundException(String.format(MessageConstant.NOT_FOUND_ERROR, "artículo"));
-        }
 
-        String databaseCode = repository.findById(item.getId()).map(Item::getCode).orElseThrow(() -> new NotFoundException(String.format(MessageConstant.NOT_FOUND_ERROR, "artículo")));
+        String databaseCode = findAccessibleItem(item.getId()).getCode();
 
         if (!databaseCode.equals(item.getCode())) {
             if (repository.existsByCodeAndActiveTrue(item.getCode())) {
@@ -159,12 +148,19 @@ public class ItemServiceImplementation implements ItemService {
         if (uid == null || uid.isBlank()) {
             throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "identificador del artículo"));
         }
-        boolean itemExists = repository.existsById(uid);
-        if (!itemExists) {
-            throw new NotFoundException(String.format(MessageConstant.NOT_FOUND_ERROR, "artículo"));
-        }
+        findAccessibleItem(uid);
         int rowsAffected = repository.changeActive(uid, false);
         log.info("Se ha actualizado {} registro.", rowsAffected);
         return String.format("El artículo con identificador: %s ha sido borrado", uid);
+    }
+
+    /**
+     * Busca el artículo y valida que el usuario actual tenga acceso a él.
+     * Si no existe o pertenece a otro usuario se responde como no encontrado para no revelar su existencia.
+     */
+    private Item findAccessibleItem(String id) {
+        return repository.findById(id)
+                .filter(currentUser::canAccess)
+                .orElseThrow(() -> new NotFoundException(String.format(MessageConstant.NOT_FOUND_ERROR, "artículo")));
     }
 }

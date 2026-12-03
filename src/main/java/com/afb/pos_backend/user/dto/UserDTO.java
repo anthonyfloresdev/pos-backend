@@ -1,6 +1,7 @@
 package com.afb.pos_backend.user.dto;
 
 import com.afb.pos_backend.common.dto.RoleUser;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -20,7 +21,8 @@ public class UserDTO {
     @NotNull(message = "El nombre completo es obligatorio.")
     private String completeName;
 
-    @NotNull(message = "La contraseña es obligatoria.")
+    // Solo se recibe; nunca se devuelve en las respuestas. Es obligatoria al crear y opcional al actualizar.
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     private RoleUser role;

@@ -26,7 +26,7 @@ public class ClientController {
         return ResponseEntity.status(HttpStatus.OK).body(service.createClient(client));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping(path = "", produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<Page<ClientDTO>> getAllClients(
             @RequestParam(defaultValue = "0") int page,

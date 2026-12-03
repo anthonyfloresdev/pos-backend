@@ -8,9 +8,9 @@ public interface ClientService {
 
     Page<ClientDTO> getAllClients(int page, int size);
 
-    Page<ClientDTO> getAllClientsOfUser(int page, int size, String uid);
+    Page<ClientDTO> getAllClientsOfUser(int page, int size, String username);
 
-    Page<ClientDTO> getAllClientsOfUser(int page, int size, String uid, String name);
+    Page<ClientDTO> getAllClientsOfUser(int page, int size, String username, String name);
 
     ClientDTO getClient(String uid);
 

@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -18,11 +19,13 @@ public class UserController {
 
     private final UserService service;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping(path = "", consumes = {MediaType.APPLICATION_JSON_VALUE}, produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<UserDTO> register(@RequestBody @Valid UserDTO user) {
         return ResponseEntity.ok(service.createUser(user));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping(path = "", produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<Page<UserDTO>> getAllUsers(
             @RequestParam(defaultValue = "0") int page,
@@ -55,6 +58,7 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.OK).body(service.updateUser(user));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping(path = "/{id}", produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<String> deleteUser(@PathVariable("id") String id) {
         return ResponseEntity.status(HttpStatus.OK).body(service.deleteUser(id));

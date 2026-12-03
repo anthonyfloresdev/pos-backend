@@ -1,6 +1,7 @@
 package com.afb.pos_backend.user.service;
 
 import com.afb.pos_backend.common.dto.RoleUser;
+import com.afb.pos_backend.common.security.CurrentUserProvider;
 import com.afb.pos_backend.config.exception.model.BadRequestException;
 import com.afb.pos_backend.config.exception.model.DuplicateResourceException;
 import com.afb.pos_backend.config.exception.model.NotFoundException;
@@ -43,6 +44,8 @@ public class UserServiceTest {
     @Mock
     private ModelMapper mapper;
 
+    @Mock
+    private CurrentUserProvider currentUser;
 
     @InjectMocks
     private UserServiceImplementation userServiceImpl;
@@ -315,6 +318,7 @@ public class UserServiceTest {
         int size = 10;
         Pageable pageable = PageRequest.of(page, size);
 
+        when(currentUser.resolveOwner(uidUser)).thenReturn(uidUser);
         when(userRepository.findByCreatedBy(pageable, uidUser)).thenReturn(userPageFilteringByCreatedBy);
         when(mapper.map(userEntities.get(0), UserDTO.class)).thenReturn(userDTOs.get(0));
         when(mapper.map(userEntities.get(1), UserDTO.class)).thenReturn(userDTOs.get(1));
@@ -370,6 +374,7 @@ public class UserServiceTest {
         expectedResult.setCompleteName("Test User");
 
         when(userRepository.findById(uid)).thenReturn(Optional.of(savedUserEntity));
+        when(currentUser.isAdmin()).thenReturn(true);
         when(mapper.map(savedUserEntity, UserDTO.class)).thenReturn(expectedResult);
 
         UserDTO result = userService.getUser(uid);
@@ -380,6 +385,36 @@ public class UserServiceTest {
 
         verify(userRepository).findById(uid);
         verify(mapper).map(savedUserEntity, UserDTO.class);
+    }
+
+    @Test
+    @DisplayName("Un usuario sin rol ADMIN debería poder consultar su propio usuario.")
+    void testFindUserByIdOwnUserSuccess() {
+        String uid = "TEST-USER-001";
+
+        when(userRepository.findById(uid)).thenReturn(Optional.of(savedUserEntity));
+        when(currentUser.isAdmin()).thenReturn(false);
+        when(currentUser.getCurrentUsername()).thenReturn("test.user");
+        when(mapper.map(savedUserEntity, UserDTO.class)).thenReturn(userDTO);
+
+        UserDTO result = userService.getUser(uid);
+
+        assertThat(result).isNotNull();
+        verify(mapper).map(savedUserEntity, UserDTO.class);
+    }
+
+    @Test
+    @DisplayName("Debería lanzar NotFoundException si un usuario sin rol ADMIN consulta a otro usuario.")
+    void testFindUserByIdOtherUserNotFoundException() {
+        String uid = "TEST-USER-001";
+
+        when(userRepository.findById(uid)).thenReturn(Optional.of(savedUserEntity));
+        when(currentUser.isAdmin()).thenReturn(false);
+        when(currentUser.getCurrentUsername()).thenReturn("other.user");
+
+        assertThrows(NotFoundException.class, () -> userService.getUser(uid));
+
+        verify(mapper, never()).map(any(User.class), eq(UserDTO.class));
     }
 
     @Test
@@ -433,8 +468,7 @@ public class UserServiceTest {
 
         assertThrows(BadRequestException.class, () -> userService.updateUser(userForUpdate));
 
-        verify(userRepository, never()).existsById(anyString());
-        verify(mapper, never()).map(any(UserDTO.class), eq(User.class));
+        verify(userRepository, never()).findById(anyString());
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -444,48 +478,81 @@ public class UserServiceTest {
         UserDTO userForUpdate = new UserDTO();
         userForUpdate.setId("NON_EXISTENT_ID");
 
-        when(userRepository.existsById(userForUpdate.getId())).thenReturn(false);
+        when(userRepository.findById(userForUpdate.getId())).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class, () -> userService.updateUser(userForUpdate));
 
-        verify(userRepository).existsById(userForUpdate.getId());
-        verify(mapper, never()).map(any(UserDTO.class), eq(User.class));
+        verify(userRepository).findById(userForUpdate.getId());
         verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
-    @DisplayName("Debería actualizar el valor del completeName del usuario indicado.")
+    @DisplayName("Debería actualizar el completeName y codificar la nueva contraseña sin modificar el username.")
     void testUpdateUserSuccess() {
-        String oldCompleteNameOfUser = savedUserEntity.getCompleteName();
-
         UserDTO userForUpdate = new UserDTO();
         userForUpdate.setId("TEST-USER-001");
-        userForUpdate.setUsername("test.user");
-        userForUpdate.setPassword("plainPassword");
+        userForUpdate.setUsername("another.username");
+        userForUpdate.setPassword("newPlainPassword");
         userForUpdate.setCompleteName("Test User Updated");
-        userForUpdate.setRole(RoleUser.USER);
 
-        User userUpdatedEntity = new User();
-        userUpdatedEntity.setId("TEST-USER-001");
-        userUpdatedEntity.setUsername("test.user");
-        userUpdatedEntity.setPassword("plainPassword");
-        userUpdatedEntity.setCompleteName("Test User Updated");
-        userUpdatedEntity.setRole(RoleUser.USER);
+        when(userRepository.findById(userForUpdate.getId())).thenReturn(Optional.of(savedUserEntity));
+        when(currentUser.isAdmin()).thenReturn(true);
+        when(encoder.encode("newPlainPassword")).thenReturn("newEncodedPassword");
+        when(userRepository.save(savedUserEntity)).thenReturn(savedUserEntity);
+        when(mapper.map(savedUserEntity, UserDTO.class)).thenReturn(userForUpdate);
 
-        when(userRepository.existsById(userForUpdate.getId())).thenReturn(true);
-        when(mapper.map(userForUpdate, User.class)).thenReturn(userUpdatedEntity);
-        when(userRepository.save(userUpdatedEntity)).thenReturn(userUpdatedEntity);
-        when(mapper.map(userUpdatedEntity, UserDTO.class)).thenReturn(userForUpdate);
+        userService.updateUser(userForUpdate);
 
-        UserDTO userUpdated = userService.updateUser(userForUpdate);
+        assertThat(savedUserEntity.getCompleteName()).isEqualTo("Test User Updated");
+        assertThat(savedUserEntity.getPassword()).isEqualTo("newEncodedPassword");
+        assertThat(savedUserEntity.getUsername()).isEqualTo("test.user");
 
-        assertThat(userUpdated.getCompleteName()).isEqualTo(userForUpdate.getCompleteName());
-        assertThat(userUpdated.getCompleteName()).isNotEqualTo(oldCompleteNameOfUser);
+        verify(userRepository).save(savedUserEntity);
+    }
 
-        verify(userRepository).existsById(userForUpdate.getId());
-        verify(mapper).map(userForUpdate, User.class);
-        verify(userRepository).save(userUpdatedEntity);
-        verify(mapper).map(userUpdatedEntity, UserDTO.class);
+    @Test
+    @DisplayName("Debería conservar la contraseña actual si no se envía una nueva.")
+    void testUpdateUserWithoutPasswordKeepsCurrentPassword() {
+        UserDTO userForUpdate = new UserDTO();
+        userForUpdate.setId("TEST-USER-001");
+        userForUpdate.setCompleteName("Test User Updated");
+
+        when(userRepository.findById(userForUpdate.getId())).thenReturn(Optional.of(savedUserEntity));
+        when(currentUser.isAdmin()).thenReturn(true);
+        when(userRepository.save(savedUserEntity)).thenReturn(savedUserEntity);
+
+        userService.updateUser(userForUpdate);
+
+        assertThat(savedUserEntity.getPassword()).isEqualTo("encodedPassword");
+        verify(encoder, never()).encode(anyString());
+    }
+
+    @Test
+    @DisplayName("Un usuario sin rol ADMIN no debería poder cambiar su propio rol.")
+    void testUpdateUserRoleIgnoredForNonAdmin() {
+        UserDTO userForUpdate = new UserDTO();
+        userForUpdate.setId("TEST-USER-001");
+        userForUpdate.setCompleteName("Test User");
+        userForUpdate.setRole(RoleUser.ADMIN);
+
+        when(userRepository.findById(userForUpdate.getId())).thenReturn(Optional.of(savedUserEntity));
+        when(currentUser.isAdmin()).thenReturn(false);
+        when(currentUser.getCurrentUsername()).thenReturn("test.user");
+        when(userRepository.save(savedUserEntity)).thenReturn(savedUserEntity);
+
+        userService.updateUser(userForUpdate);
+
+        assertThat(savedUserEntity.getRole()).isEqualTo(RoleUser.USER);
+    }
+
+    @Test
+    @DisplayName("Debería lanzar BadRequestException si se crea un usuario sin contraseña.")
+    void testCreateUserWithoutPasswordBadRequestException() {
+        userDTO.setPassword(null);
+
+        assertThrows(BadRequestException.class, () -> userService.createUser(userDTO));
+
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test

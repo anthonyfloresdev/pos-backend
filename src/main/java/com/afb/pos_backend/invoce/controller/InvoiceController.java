@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.thymeleaf.context.Context;
 
@@ -54,6 +55,7 @@ public class InvoiceController {
         return ResponseEntity.status(HttpStatus.OK).body(invoiceCreated);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping(path = "", produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<Page<InvoiceDTO>> getAllInvoices(
             @RequestParam(defaultValue = "0") int page,
