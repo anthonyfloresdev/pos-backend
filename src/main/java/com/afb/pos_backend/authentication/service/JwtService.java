@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -76,6 +78,21 @@ public class JwtService {
     public boolean isTokenValid(String token, String username) {
         final String extractedUsername = extractUsername(token);
         return (username.equals(extractedUsername)) && !isTokenExpired(token);
+    }
+
+    /**
+     * Indica si el token se emitió después del último cambio de contraseña del usuario.
+     * El token guarda la hora de emisión en segundos, por eso el cambio se compara truncado a
+     * segundos: así los tokens emitidos en el mismo segundo del cambio (al volver a iniciar sesión)
+     * siguen siendo válidos.
+     */
+    public boolean isIssuedAfterPasswordChange(String token, User user) {
+        Instant passwordChangedAt = user.getPasswordChangedAt();
+        if (passwordChangedAt == null) {
+            return true;
+        }
+        Date issuedAt = extractClaim(token, Claims::getIssuedAt);
+        return issuedAt != null && !issuedAt.toInstant().isBefore(passwordChangedAt.truncatedTo(ChronoUnit.SECONDS));
     }
 
     private boolean isTokenExpired(String token) {

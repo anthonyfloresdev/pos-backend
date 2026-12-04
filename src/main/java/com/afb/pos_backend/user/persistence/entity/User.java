@@ -11,6 +11,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -42,6 +43,13 @@ public class User extends Auditable implements UserDetails {
 
     @Column(name = "active")
     private Boolean active;
+
+    /**
+     * Momento del último cambio de contraseña. Los tokens emitidos antes dejan de ser válidos,
+     * así se cierran las sesiones abiertas en otros dispositivos. Nulo si nunca se cambió.
+     */
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

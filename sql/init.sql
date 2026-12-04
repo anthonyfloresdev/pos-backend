@@ -18,6 +18,7 @@ CREATE TABLE pos.users (
 	username varchar(255) NULL,
 	created_by varchar(255) NULL,
 	updated_by varchar(255) NULL,
+	password_changed_at timestamp(6) with time zone NULL,
 	CONSTRAINT ukr43af9ap4edm43mmtq01oddj6 UNIQUE (username),
 	CONSTRAINT users_pkey PRIMARY KEY (user_id),
 	CONSTRAINT users_user_role_check CHECK (((user_role)::text = ANY ((ARRAY['ADMIN'::character varying, 'USER'::character varying])::text[])))

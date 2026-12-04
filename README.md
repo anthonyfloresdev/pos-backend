@@ -230,11 +230,18 @@ Todas las rutas llevan el prefijo `CONTEXT_PATH_URL` (por ejemplo `/api`). Los l
 | Gastos | `GET/POST/PUT /v1/expenses` (`initialDate`, `endDate`, filtros `categoryId`, `search`), `GET /v1/expenses/total`, `GET/DELETE /v1/expenses/{id}`, `GET /v1/expenses/all` (ADMIN) |
 | Categorías de gastos | `GET/POST/PUT /v1/expense-categories`, `GET/DELETE /v1/expense-categories/{id}` |
 | Tablero | `GET /v1/dashboard/summary?date=YYYY-MM-DD`, `GET /v1/dashboard/balance?initialDate=…&endDate=…`, `GET /v1/dashboard/movements?date=…&limit=20`, `GET /v1/dashboard/low-stock` |
-| Usuarios | `GET/POST/PUT /v1/users`, `GET/DELETE /v1/users/{id}` |
+| Usuarios | `GET/POST/PUT /v1/users`, `GET /v1/users/me`, `GET/DELETE /v1/users/{id}` |
 
 En los listados, un `ADMIN` puede enviar el parámetro `username` para consultar los datos de otro usuario. Las rutas `/byUser/...` se mantienen por compatibilidad con versiones anteriores, pero están obsoletas.
 
 ## 🏢 Lógica de Negocio
+
+### Perfil y contraseñas
+
+- `GET /v1/users/me` devuelve el usuario con la sesión iniciada (la app lo usa para conocer su id).
+- `PUT /v1/users` cambia el nombre completo y, si se envía, la contraseña. Un usuario solo puede modificarse a sí mismo; un `ADMIN` puede modificar a cualquiera y restablecer contraseñas.
+- El nombre completo se guarda sin espacios al inicio ni al final, no puede quedar vacío y tiene un máximo de 100 caracteres. La contraseña debe tener al menos 8 caracteres, al crear y al actualizar.
+- Al cambiar una contraseña se guarda la fecha del cambio (`password_changed_at`) y los tokens emitidos antes dejan de ser válidos: se cierran las sesiones en los demás dispositivos. Quien la cambió vuelve a iniciar sesión con la contraseña nueva para obtener tokens nuevos.
 
 ### Items: productos vs servicios
 
@@ -334,6 +341,8 @@ Los cambios de estructura para bases ya existentes están en `sql/migrations/`. 
 ```bash
 docker exec -i pos-db psql -U $DB_USER -d $DB_NAME < sql/migrations/001_metodo_pago_canje.sql
 docker exec -i pos-db psql -U $DB_USER -d $DB_NAME < sql/migrations/002_modulo_gastos.sql
+docker exec -i pos-db psql -U $DB_USER -d $DB_NAME < sql/migrations/003_devolver_stock_al_anular_factura.sql
+docker exec -i pos-db psql -U $DB_USER -d $DB_NAME < sql/migrations/004_fecha_cambio_contrasena.sql
 ```
 
 Ejecuta las migraciones **antes** de iniciar la nueva versión de la API.
