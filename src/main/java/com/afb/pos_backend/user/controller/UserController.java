@@ -48,6 +48,11 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.OK).body(service.getAllUsersOfUser(page, size, username));
     }
 
+    @GetMapping(path = "/me", produces = {MediaType.APPLICATION_JSON_VALUE})
+    public ResponseEntity<UserDTO> getCurrentUser() {
+        return ResponseEntity.status(HttpStatus.OK).body(service.getCurrentUser());
+    }
+
     @GetMapping(path = "/{id}", produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<UserDTO> getUser(@PathVariable("id") String id) {
         return ResponseEntity.status(HttpStatus.OK).body(service.getUser(id));

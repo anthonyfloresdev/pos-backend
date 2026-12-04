@@ -39,6 +39,8 @@ public class MessageConstant {
     public static final String EXPENSE_EXCHANGE_METHOD_ERROR = "El método de pago Canje no aplica a los gastos.";
     public static final String INVALID_PARAMETER_ERROR = "El campo %s no tiene un formato válido.";
     public static final String DATE_RANGE_ERROR = "La fecha inicial no puede ser posterior a la fecha final.";
+    public static final String PASSWORD_LENGTH_ERROR = "La contraseña debe tener al menos %d caracteres.";
+    public static final String COMPLETE_NAME_LENGTH_ERROR = "El nombre completo no puede tener más de %d caracteres.";
 
 
 }

@@ -17,6 +17,8 @@ public interface UserService {
 
     UserDTO getByUsername(String username);
 
+    UserDTO getCurrentUser();
+
     UserDTO updateUser(UserDTO user);
 
     String deleteUser(String uid);

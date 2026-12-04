@@ -23,6 +23,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -592,5 +593,102 @@ public class UserServiceTest {
         verify(userRepository).changeActive(uidUser, false);
     }
 
+    @Test
+    @DisplayName("Debería devolver el usuario con la sesión iniciada.")
+    void testGetCurrentUserSuccess() {
+        UserDTO expected = new UserDTO();
+        expected.setId("TEST-USER-001");
+        expected.setUsername("test.user");
 
+        when(currentUser.getCurrentUsername()).thenReturn("test.user");
+        when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(savedUserEntity));
+        when(mapper.map(savedUserEntity, UserDTO.class)).thenReturn(expected);
+
+        UserDTO result = userService.getCurrentUser();
+
+        assertThat(result.getId()).isEqualTo("TEST-USER-001");
+    }
+
+    @Test
+    @DisplayName("Debería registrar el momento del cambio de contraseña para cerrar las otras sesiones.")
+    void testUpdateUserPasswordRegistersChangeDate() {
+        UserDTO userForUpdate = new UserDTO();
+        userForUpdate.setId("TEST-USER-001");
+        userForUpdate.setCompleteName("Test User");
+        userForUpdate.setPassword("nuevaClave123");
+
+        when(userRepository.findById(userForUpdate.getId())).thenReturn(Optional.of(savedUserEntity));
+        when(currentUser.isAdmin()).thenReturn(true);
+        when(encoder.encode("nuevaClave123")).thenReturn("encodedNueva");
+        when(userRepository.save(savedUserEntity)).thenReturn(savedUserEntity);
+
+        Instant before = Instant.now();
+        userService.updateUser(userForUpdate);
+
+        assertThat(savedUserEntity.getPasswordChangedAt()).isNotNull();
+        assertThat(savedUserEntity.getPasswordChangedAt()).isAfterOrEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("Cambiar solo el nombre no debería cerrar las otras sesiones.")
+    void testUpdateUserNameDoesNotRegisterPasswordChange() {
+        UserDTO userForUpdate = new UserDTO();
+        userForUpdate.setId("TEST-USER-001");
+        userForUpdate.setCompleteName("  Nombre Nuevo  ");
+
+        when(userRepository.findById(userForUpdate.getId())).thenReturn(Optional.of(savedUserEntity));
+        when(currentUser.isAdmin()).thenReturn(true);
+        when(userRepository.save(savedUserEntity)).thenReturn(savedUserEntity);
+
+        userService.updateUser(userForUpdate);
+
+        assertThat(savedUserEntity.getPasswordChangedAt()).isNull();
+        assertThat(savedUserEntity.getCompleteName()).isEqualTo("Nombre Nuevo");
+    }
+
+    @Test
+    @DisplayName("Debería rechazar una contraseña nueva de menos de 8 caracteres.")
+    void testUpdateUserShortPasswordBadRequest() {
+        UserDTO userForUpdate = new UserDTO();
+        userForUpdate.setId("TEST-USER-001");
+        userForUpdate.setCompleteName("Test User");
+        userForUpdate.setPassword("corta12");
+
+        when(userRepository.findById(userForUpdate.getId())).thenReturn(Optional.of(savedUserEntity));
+        when(currentUser.isAdmin()).thenReturn(true);
+
+        BadRequestException error = assertThrows(BadRequestException.class, () -> userService.updateUser(userForUpdate));
+
+        assertThat(error.getMessage()).isEqualTo("La contraseña debe tener al menos 8 caracteres.");
+        verify(userRepository, never()).save(any());
+        assertThat(savedUserEntity.getPasswordChangedAt()).isNull();
+    }
+
+    @Test
+    @DisplayName("Debería rechazar crear un usuario con una contraseña de menos de 8 caracteres.")
+    void testCreateUserShortPasswordBadRequest() {
+        userDTO.setPassword("1234567");
+
+        assertThrows(BadRequestException.class, () -> userService.createUser(userDTO));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Debería rechazar un nombre completo vacío o de más de 100 caracteres.")
+    void testUpdateUserInvalidCompleteNameBadRequest() {
+        UserDTO blankName = new UserDTO();
+        blankName.setId("TEST-USER-001");
+        blankName.setCompleteName("   ");
+        UserDTO longName = new UserDTO();
+        longName.setId("TEST-USER-001");
+        longName.setCompleteName("a".repeat(101));
+
+        when(userRepository.findById("TEST-USER-001")).thenReturn(Optional.of(savedUserEntity));
+        when(currentUser.isAdmin()).thenReturn(true);
+
+        assertThrows(BadRequestException.class, () -> userService.updateUser(blankName));
+        assertThrows(BadRequestException.class, () -> userService.updateUser(longName));
+        verify(userRepository, never()).save(any());
+    }
 }

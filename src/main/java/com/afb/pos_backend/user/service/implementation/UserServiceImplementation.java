@@ -20,11 +20,17 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+
 @Service
 @Transactional
 @Log4j2
 @AllArgsConstructor
 public class UserServiceImplementation implements UserService {
+
+    static final int PASSWORD_MIN_LENGTH = 8;
+    static final int COMPLETE_NAME_MAX_LENGTH = 100;
 
     private final UserRepository repository;
     private final PasswordEncoder encoder;
@@ -36,6 +42,8 @@ public class UserServiceImplementation implements UserService {
         if (user.getPassword() == null || user.getPassword().isBlank()) {
             throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "contraseña"));
         }
+        validatePassword(user.getPassword());
+        user.setCompleteName(normalizeCompleteName(user.getCompleteName()));
         boolean existsUser = repository.existsByUsername(user.getUsername());
         if (existsUser) {
             throw new DuplicateResourceException(String.format(MessageConstant.DUPLICATE_RESOURCE_ERROR, user.getUsername()));
@@ -91,9 +99,22 @@ public class UserServiceImplementation implements UserService {
     }
 
     /**
+     * El usuario con la sesión iniciada. La app lo usa para conocer su id y mostrar su perfil.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public UserDTO getCurrentUser() {
+        User userEntity = repository.findByUsername(currentUser.getCurrentUsername())
+                .orElseThrow(() -> new NotFoundException(String.format(MessageConstant.NOT_FOUND_ERROR, "usuario")));
+        return mapper.map(userEntity, UserDTO.class);
+    }
+
+    /**
      * Actualiza solo los campos editables del usuario.
      * El username no se modifica porque es la referencia de pertenencia (created_by) de los demás registros.
      * La contraseña se codifica solo si se envía, y el rol solo puede cambiarlo un ADMIN.
+     * Al cambiar la contraseña se registra el momento del cambio: los tokens emitidos antes
+     * dejan de ser válidos y se cierran las sesiones en otros dispositivos.
      */
     @Override
     public UserDTO updateUser(UserDTO user) {
@@ -102,9 +123,11 @@ public class UserServiceImplementation implements UserService {
         }
         User userEntity = findAccessibleUser(user.getId());
 
-        userEntity.setCompleteName(user.getCompleteName());
+        userEntity.setCompleteName(normalizeCompleteName(user.getCompleteName()));
         if (user.getPassword() != null && !user.getPassword().isBlank()) {
+            validatePassword(user.getPassword());
             userEntity.setPassword(encoder.encode(user.getPassword()));
+            userEntity.setPasswordChangedAt(Instant.now().truncatedTo(ChronoUnit.MILLIS));
         }
         if (user.getRole() != null && currentUser.isAdmin()) {
             userEntity.setRole(user.getRole());
@@ -112,6 +135,24 @@ public class UserServiceImplementation implements UserService {
 
         User userUpdated = repository.save(userEntity);
         return mapper.map(userUpdated, UserDTO.class);
+    }
+
+    private void validatePassword(String password) {
+        if (password.length() < PASSWORD_MIN_LENGTH) {
+            throw new BadRequestException(String.format(MessageConstant.PASSWORD_LENGTH_ERROR, PASSWORD_MIN_LENGTH));
+        }
+    }
+
+    /** El nombre se guarda sin espacios al inicio ni al final; no puede quedar vacío ni pasar del máximo. */
+    private String normalizeCompleteName(String completeName) {
+        String trimmed = completeName == null ? "" : completeName.trim();
+        if (trimmed.isEmpty()) {
+            throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "nombre completo"));
+        }
+        if (trimmed.length() > COMPLETE_NAME_MAX_LENGTH) {
+            throw new BadRequestException(String.format(MessageConstant.COMPLETE_NAME_LENGTH_ERROR, COMPLETE_NAME_MAX_LENGTH));
+        }
+        return trimmed;
     }
 
     @Override

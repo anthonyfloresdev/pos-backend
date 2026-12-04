@@ -9,6 +9,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
+import com.afb.pos_backend.user.persistence.entity.User;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -40,7 +41,8 @@ public class JwtSecurityFilter extends OncePerRequestFilter {
         String username = jwtService.extractUsername(jwt);
         try {
             UserDetails user = userService.loadUserByUsername(username);
-            if (!user.isEnabled()) {
+            // Un usuario inactivo, o un token emitido antes del último cambio de contraseña, no se autentica.
+            if (!user.isEnabled() || !jwtService.matchesCurrentPassword(jwt, (User) user)) {
                 filterChain.doFilter(request, response);
                 return;
             }
