@@ -1,7 +1,7 @@
 # POS API - Sistema de Punto de Venta
 
 [![Java](https://img.shields.io/badge/Java-17+-orange.svg)](https://www.java.com)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2+-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![Maven](https://img.shields.io/badge/Maven-3.8+-blue.svg)](https://maven.apache.org)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16+-blue.svg)](https://www.postgresql.org)
 [![Docker](https://img.shields.io/badge/Docker-20+-blue.svg)](https://www.docker.com)
@@ -11,30 +11,32 @@
 
 ## 📋 Descripción
 
-API REST desarrollada en Spring Boot para gestión de punto de venta (POS). Sistema sencillo y funcional que permite la administración completa de clientes, productos y servicios, con generación automática de facturas y envío por correo electrónico.
+API REST en Spring Boot para la gestión de un punto de venta (POS). Permite administrar clientes, productos, servicios e inventario, emitir facturas y enviarlas por correo con una plantilla HTML personalizable. Cada usuario trabaja con sus propios datos y el administrador tiene acceso a todo.
 
 ## ✨ Características Principales
 
-- 👥 **Gestión de Clientes**: CRUD completo para administración de clientes
-- 🛍️ **Items Flexibles**:
-    - **Productos**: Con control de inventario automático
-    - **Servicios**: Sin manejo de inventario
-- 🧾 **Sistema de Facturación**: Generación y gestión de facturas
-- 📧 **Envío Automático**: Facturas enviadas por email con plantillas HTML profesionales
-- 🖼️ **Logo Empresarial**: Soporte para logo de empresa en correos electrónicos
-- 🔐 **Seguridad JWT**: Autenticación y autorización con Spring Security
-- 🐳 **Docker Ready**: Completamente dockerizado con PostgreSQL
-- ⚡ **Inicialización Automática**: Base de datos configurada automáticamente
+- 👥 **Clientes**: CRUD completo con búsqueda y paginación.
+- 🛍️ **Items**:
+    - **Productos**: con control de inventario automático.
+    - **Servicios**: sin manejo de inventario.
+- 🧾 **Facturación**: creación, consulta por rango de fechas, totales y anulación.
+- 💳 **Métodos de pago**: catálogo de métodos de pago, incluido **Canje** (permite facturas en 0 y exige el motivo).
+- 📊 **Tablero**: resumen del día (cantidad y monto de facturas, clientes activos).
+- 📧 **Envío por correo**: comprobante HTML con SendGrid, AWS SES o SMTP.
+- 🎨 **Marca configurable**: colores, tipografía y logo de los correos se definen por variables de entorno, sin tocar la plantilla.
+- 🔐 **Seguridad JWT**: access token + refresh token con Spring Security.
+- 👤 **Acceso por usuario**: un `USER` solo ve y modifica lo que creó; un `ADMIN` ve todo.
+- 🐳 **Docker Ready**: API y PostgreSQL con Docker Compose; la base se inicializa sola.
 
 ## 🚀 Tecnologías Utilizadas
 
-- **Backend**: Spring Boot 3.2+, Java 17+, Maven
-- **Security**: Spring Security + JWT Authentication
-- **Base de Datos**: PostgreSQL 16
-- **Email Service**: SendGrid API / AWS SES API / SMTP (Cualquiera de los tres se puede utilizar)
-- **Template Engine**: Thymeleaf (para plantillas de email)
-- **Containerización**: Docker & Docker Compose
-- **ORM**: Spring Data JPA / Hibernate
+- **Backend**: Spring Boot 3.5, Java 17, Maven
+- **Seguridad**: Spring Security + JWT (jjwt)
+- **Base de datos**: PostgreSQL 16, Spring Data JPA / Hibernate (Specifications para filtros)
+- **Correo**: SendGrid API / AWS SES / SMTP (se usa uno de los tres)
+- **Plantillas**: Thymeleaf
+- **Pruebas**: JUnit 5, Mockito, AssertJ
+- **Contenedores**: Docker y Docker Compose
 
 ## 🛠️ Instalación y Configuración
 
@@ -42,73 +44,45 @@ API REST desarrollada en Spring Boot para gestión de punto de venta (POS). Sist
 
 - Java 17+
 - Maven 3.8+ (opcional: el proyecto incluye Maven Wrapper `mvnw`)
-- Docker & Docker Compose
-- Cuenta SendGrid, AWS SES o servidor SMTP (para envío de correos)
+- Docker y Docker Compose
+- Una cuenta de SendGrid, AWS SES o un servidor SMTP (para el envío de correos)
 
-### 1. Clonar el Repositorio
+### 1. Clonar el repositorio
 
 ```bash
-git clone https://github.com/Anthony3064/pos-backend.git
-cd pos-api
+git clone https://github.com/anthonyfloresdev/pos-backend.git
+cd pos-backend
 ```
 
-### 2. Configurar Variables de Entorno
+### 2. Configurar las variables de entorno
 
-Crear archivo `.env` en el directorio raíz con la siguiente estructura:
+Copia la plantilla y completa los valores:
 
-```env
-# DATABASE
-DB_HOST=localhost
-DB_EXTERNAL_PORT=5433
-DB_NAME=pos_database
-DB_SCHEMA=pos_schema
-DB_USER=pos_user
-DB_PASSWORD=SecurePassword123!
-
-# SECURITY
-SECRET_KEY=mySecretJWTKeyForPOSApplication2024!
-
-# EMAIL SENDER Para SENDGRID
-SEND_GRID_API_KEY=SG.xxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxx
-SEND_GRID_FROM_EMAIL=noreply@miempresa.com (correo verificado en sendgrid)
-
-# EMAIL SENDER Para AWS SES
-AWS_ACCESS_KEY_ID=El ID de la llave de acceso de AWS
-AWS_SECRET_ACCESS_KEY=clave secreta de AWS
-AWS_REGION=Región del servicio de AWS por ejemplo: us-east-1
-AWS_FROM_EMAIL=noreply@miempresa.com (correo verificado en AWS SES)
-
-# EMAIL SENDER Para SMTP
-SMTP_HOST=smtp.miproveedor.com
-SMTP_PORT=587
-SMTP_USERNAME=tu_usuario@miproveedor.com
-SMTP_PASSWORD=tu_contraseña_smtp
-SMTP_FROM=noreply@miempresa.com
-SMTP_SECURE=false
-
-# COMPANY INFO
-COMPANY_NAME=Mi Empresa S.A.
-COMPANY_ADDRESS=Av. Principal 123, Ciudad, País
-COMPANY_PHONE=+506 2222-3333
-COMPANY_EMAIL=info@miempresa.com
-
-# APPLICATION -> Lo puedes personalizar para usar el contexto que gustes
-CONTEXT_PATH_URL=/api 
-
-# BRAND (diseño de los correos; todas opcionales)
-BRAND_PRIMARY_COLOR="#F69D1C"
-BRAND_HEADER_COLOR="#000000"
-BRAND_TITLE_FONT="Oswald, 'Arial Narrow', Arial, sans-serif"
-BRAND_SHOW_STRIPE=true
-# APP_LOGO_PATH=/ruta/al/logo.png
+```bash
+cp .env.example .env
 ```
 
+El archivo [`.env.example`](.env.example) documenta cada variable. Resumen:
+
+| Grupo | Variables | Notas |
+|-------|-----------|-------|
+| Base de datos | `DB_HOST`, `DB_EXTERNAL_PORT`, `DB_NAME`, `DB_SCHEMA`, `DB_USER`, `DB_PASSWORD` | `sql/init.sql` usa el esquema `pos`. |
+| Seguridad | `SECRET_KEY` | Clave para firmar los JWT, mínimo 32 caracteres (`openssl rand -base64 48`). |
+| Aplicación | `CONTEXT_PATH_URL` | Prefijo de la API, por ejemplo `/api`. |
+| Correo SMTP | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Proveedor por defecto. |
+| Correo SendGrid | `SEND_GRID_API_KEY`, `SEND_GRID_FROM_EMAIL` | |
+| Correo AWS SES | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_FROM_EMAIL` | |
+| Empresa | `COMPANY_NAME`, `COMPANY_ADDRESS`, `COMPANY_PHONE`, `COMPANY_EMAIL` | Datos que aparecen en el comprobante. |
+| Marca (opcional) | `BRAND_PRIMARY_COLOR`, `BRAND_HEADER_COLOR`, `BRAND_TITLE_FONT`, `BRAND_SHOW_STRIPE`, `APP_LOGO_PATH` | Ver la sección siguiente. |
+
+> Solo necesitas completar el bloque del proveedor de correo que uses, pero las demás variables deben existir (pueden quedar vacías).
+>
 > El archivo `.env` se lee en **UTF-8**, así que puedes usar tildes y ñ (por ejemplo `San José`).
 > Las variables de entorno del sistema (las que pasa Docker) tienen prioridad sobre el `.env`.
 
-### 3. Personalizar la marca de los correos (Opcional)
+### 3. Personalizar la marca de los correos (opcional)
 
-El correo de comprobante se adapta a cada cliente sin modificar la plantilla:
+El comprobante enviado por correo se adapta a cada negocio sin modificar la plantilla:
 
 | Variable | Descripción | Por defecto |
 |----------|-------------|-------------|
@@ -116,230 +90,257 @@ El correo de comprobante se adapta a cada cliente sin modificar la plantilla:
 | `BRAND_HEADER_COLOR` | Fondo del encabezado y del pie. El color del texto se ajusta solo (claro u oscuro). | `#1F1F1F` |
 | `BRAND_TITLE_FONT` | Lista CSS de tipografías para títulos y total. La primera se carga de Google Fonts; si el cliente de correo no la soporta se usan las siguientes. | Helvetica, Arial |
 | `BRAND_SHOW_STRIPE` | Muestra una franja decorativa con los dos colores bajo el encabezado. Si es `false` se muestra una línea simple del color de acento. | `false` |
-| `APP_LOGO_PATH` | Ruta a un archivo de logo (PNG o JPG) fuera del proyecto, útil para usar la misma imagen de Docker con otro cliente montando el archivo como volumen. | `src/main/resources/static/logo.png` |
+| `APP_LOGO_PATH` | Ruta a un logo (PNG o JPG) fuera del proyecto. Útil para usar la misma imagen de Docker en varios despliegues montando el archivo como volumen. | `src/main/resources/static/logo.png` |
+
+Ejemplo:
+
+```env
+BRAND_PRIMARY_COLOR="#0F766E"
+BRAND_HEADER_COLOR="#111827"
+BRAND_TITLE_FONT="Montserrat, Arial, sans-serif"
+BRAND_SHOW_STRIPE=true
+```
 
 Logo:
 
-1. Coloca el logo en `src/main/resources/static/logo.png` o indica su ruta en `APP_LOGO_PATH`.
-2. Formato recomendado: PNG, alrededor de 240x240px (se muestra a 120px de ancho).
+1. Coloca el logo en `src/main/resources/static/logo.png` o indica su ruta en `APP_LOGO_PATH` (el logo está en `.gitignore`).
+2. Formato recomendado: PNG, alrededor de 240x240 px (se muestra a 120 px de ancho).
 3. Si no hay logo, el encabezado muestra el nombre de la empresa (`COMPANY_NAME`).
 4. Para que el logo se integre con el encabezado, usa en `BRAND_HEADER_COLOR` el mismo color de fondo del logo.
 
 ### 4. Ejecutar con Docker Compose
 
 ```bash
-# Construir y ejecutar todos los servicios
-docker-compose up -d
+# Construir y levantar la API y la base de datos
+docker compose up -d --build
 
-# Ver logs en tiempo real
-docker-compose logs -f
+# Ver logs
+docker compose logs -f
 
-# Verificar estado de contenedores
-docker-compose ps
+# Estado de los contenedores
+docker compose ps
 
-# Detener todos los servicios
-docker-compose down
+# Detener
+docker compose down
 ```
 
-**🗄️ Importante**: Al ejecutar por primera vez, Docker ejecutará automáticamente el script `sql/init.sql` para crear la base de datos, esquemas y tablas necesarias. Debes asegurarte que el esquema y la base de datos sean coherentes con lo que esta en el archivo del .env y docker-compose.yml.
+La API queda disponible en `http://localhost:8080${CONTEXT_PATH_URL}` (por ejemplo `http://localhost:8080/api`).
 
-### 5. Ejecutar en Desarrollo (Sin Docker)
+**🗄️ Importante**: en el primer arranque PostgreSQL ejecuta `sql/init.sql`, que crea el esquema, las tablas, los métodos de pago y el usuario administrador. El script solo corre cuando el volumen de datos está vacío.
+
+### 5. Ejecutar en desarrollo (sin Docker)
+
+Necesitas un PostgreSQL accesible (puede ser solo el servicio `postgres-db` de Docker Compose) y `DB_HOST=localhost` en el `.env`.
 
 ```bash
 # Si mvnw no tiene permisos de ejecución (Linux/macOS)
 chmod +x mvnw
 
-# Instalar dependencias (en Windows: mvnw.cmd)
+# Compilar y ejecutar las pruebas (en Windows: mvnw.cmd)
 ./mvnw clean install
 
-# Ejecutar aplicación
+# Ejecutar la aplicación
 ./mvnw spring-boot:run
 
 # O ejecutar el JAR compilado
 java -jar target/pos-backend-0.0.1-SNAPSHOT.jar
 ```
-## 📧 Sistema de Emails
 
-### Configuración SendGrid
+### 6. Ejecutar las pruebas
 
-1. **Crear cuenta**: [SendGrid](https://sendgrid.com)
-2. **Generar API Key**: Settings > API Keys > Create API Key
-3. **Verificar dominio**: Para evitar spam filters
-4. **Configurar** en `.env`:
-
-```env
-SEND_GRID_API_KEY=tu_api_key_aqui
-SEND_GRID_FROM_EMAIL=tu_email_verificado@dominio.com
+```bash
+./mvnw test
 ```
 
-o 
+## 📧 Sistema de Correos
 
-### Configuración AWS SES
-
-1. **Crear cuenta**: [AWS SES](https://aws.amazon.com/ses/)
-2. **Completar todos los pasos indicados:** Verificación de domio, correo, etc.
-3. **Generar los API Key correspondientes con:**: [IAM](https://aws.amazon.com/iam/)
-4. **Configurar** en `.env`:
-
-```env
-AWS_ACCESS_KEY_ID=El ID de la llave de acceso de AWS
-AWS_SECRET_ACCESS_KEY=clave secreta de AWS
-AWS_REGION=Región del servicio de AWS por ejemplo: us-east-1
-AWS_FROM_EMAIL=noreply@miempresa.com (correo verificado en AWS SES)
-```
-
-o
-
-### Configuración SMTP
-
-Opción recomendada si tu VPS o servidor bloquea los puertos de servicios externos. Funciona con cualquier proveedor SMTP estándar (Gmail, Outlook, Zoho, servidor propio, etc.).
-
-1. **Obtener credenciales SMTP** de tu proveedor de correo
-2. **Configurar** en `.env`:
-
-```env
-SMTP_HOST=smtp.miproveedor.com
-SMTP_PORT=587
-SMTP_USERNAME=tu_usuario@miproveedor.com
-SMTP_PASSWORD=tu_contraseña_smtp
-SMTP_FROM=noreply@miempresa.com
-SMTP_SECURE=false
-```
-
-> **Nota sobre `SMTP_SECURE`:**
-> - `false` (default) → usa **STARTTLS** en el puerto `587` (recomendado)
-> - `true` → usa **SSL/TLS** directo en el puerto `465`
-
-### Cambiar el proveedor activo
-
-El proveedor de correo se configura directamente en `EmailSenderService.java`:
+El proveedor activo se define en `EmailSenderService.java` (por defecto SMTP):
 
 ```java
 // Opciones disponibles: EmailSenderProvider.SENDGRID | AWS_SES | SMTP
 this.provider = EmailSenderProvider.SMTP;
 ```
 
-### Plantilla de Factura
+### SMTP
 
-La plantilla Thymeleaf (`templates/invoice.html`) incluye:
+Opción recomendada si tu VPS bloquea los puertos de servicios externos. Funciona con cualquier proveedor estándar (Gmail, Outlook, Zoho, servidor propio, etc.).
 
-- ✅ Logo de empresa (si existe `static/logo.png`)
-- ✅ Información de la empresa
-- ✅ Datos del cliente
-- ✅ Detalles de productos/servicios
-- ✅ Cálculos automáticos (subtotal, total)
-- ✅ Diseño responsive para email
+```env
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USERNAME=usuario@example.com
+SMTP_PASSWORD=contraseña_smtp
+SMTP_FROM=noreply@example.com
+```
+
+> **`SMTP_SECURE`:**
+> - `false` (por defecto) → **STARTTLS** en el puerto `587` (recomendado).
+> - `true` → **SSL/TLS** directo en el puerto `465`.
+
+### SendGrid
+
+1. Crea una cuenta en [SendGrid](https://sendgrid.com).
+2. Genera una API Key en *Settings > API Keys*.
+3. Verifica el remitente o el dominio.
+
+```env
+SEND_GRID_API_KEY=tu_api_key
+SEND_GRID_FROM_EMAIL=remitente_verificado@example.com
+```
+
+### AWS SES
+
+1. Configura [AWS SES](https://aws.amazon.com/ses/) y verifica el dominio o el correo remitente.
+2. Crea credenciales de acceso con [IAM](https://aws.amazon.com/iam/).
+
+```env
+AWS_ACCESS_KEY_ID=tu_access_key_id
+AWS_SECRET_ACCESS_KEY=tu_secret_access_key
+AWS_REGION=us-east-1
+AWS_FROM_EMAIL=remitente_verificado@example.com
+```
+
+### Plantilla del comprobante
+
+La plantilla Thymeleaf `templates/invoice.html` incluye:
+
+- ✅ Logo o nombre de la empresa, con los colores de la marca
+- ✅ Datos de la empresa y del cliente
+- ✅ Detalle de productos y servicios
+- ✅ Subtotal y total
+- ✅ Método de pago y, si es un canje, su motivo
+- ✅ Diseño adaptable para clientes de correo
+
+El comprobante se envía automáticamente al crear una factura si el cliente tiene correo registrado.
+
+## 🔌 Endpoints
+
+Todas las rutas llevan el prefijo `CONTEXT_PATH_URL` (por ejemplo `/api`). Los listados son paginados con `page` y `size`.
+
+| Recurso | Endpoints principales |
+|---------|-----------------------|
+| Autenticación | `POST /v1/auth/authenticate`, `POST /v1/auth/refresh` |
+| Clientes | `GET/POST/PUT /v1/clients`, `GET/DELETE /v1/clients/{id}`, `GET /v1/clients/all` (ADMIN) |
+| Items | `GET/POST/PUT /v1/items` (filtros `type`, `search`), `GET/DELETE /v1/items/{id}`, `GET /v1/items/all` (ADMIN) |
+| Inventario | `GET/POST/PUT /v1/inventories`, `GET/DELETE /v1/inventories/{id}` |
+| Facturas | `GET/POST/PUT /v1/invoices` (`initialDate`, `endDate`), `GET /v1/invoices/total`, `GET/DELETE /v1/invoices/{id}`, `GET /v1/invoices/all` (ADMIN) |
+| Métodos de pago | `GET /v1/payment-methods` |
+| Tablero | `GET /v1/dashboard/summary?date=YYYY-MM-DD` |
+| Usuarios | `GET/POST/PUT /v1/users`, `GET/DELETE /v1/users/{id}` |
+
+En los listados, un `ADMIN` puede enviar el parámetro `username` para consultar los datos de otro usuario. Las rutas `/byUser/...` se mantienen por compatibilidad con versiones anteriores, pero están obsoletas.
 
 ## 🏢 Lógica de Negocio
 
-### Items: Productos vs Servicios
+### Items: productos vs servicios
+
+```json
+// Servicio (sin inventario)
+{
+  "code": "SERV-001",
+  "name": "Corte de cabello",
+  "description": "Corte clásico.",
+  "type": "SERVICE",
+  "price": 8000.00,
+  "active": true
+}
+```
 
 ```json
 // Producto (con inventario)
 {
-  "id": "1e7f5a76-a05b-4558-b294-fb73f65232ad",
-  "code": "SERV-008",
-  "name": "Trenzas",
-  "description": "Trenzas africanas: estilo y autenticidad.",
-  "type": "SERVICE",
-  "price": 8000.00,
+  "code": "PROD-001",
+  "name": "Fijador de cabello",
+  "description": "Fijador de alta fijación.",
+  "type": "PRODUCT",
+  "price": 6000.00,
   "active": true,
-}
-// Servicio (sin inventario)
-{
-    "id": "1cf64bca-5a15-4a5a-9da3-4a55ea5abfaa",
-    "code": "PROD-001",
-    "name": "Fijador de cabello",
-    "description": "Fijador de cabello con alta fijación.",
-    "type": "PRODUCT",
-    "price": 6000.00,
-    "imageUrl": null,
-    "active": true,
-    "inventory": {
-        "id": "0c92bba9-cb3d-4fd6-8b65-3872480f02f0",
-        "stock": 2,
-        "minimumStock": 0,
-        "maxStock": 0
-    },
+  "inventory": {
+    "stock": 10,
+    "minimumStock": 2,
+    "maxStock": 50
+  }
 }
 ```
 
-### Proceso de Facturación
+### Proceso de facturación
 
-1. **Crear factura** → Seleccionar cliente e items (Productos y servicios) y método de pago.
-2. **Validar stock** → Solo para productos
-3. **Calcular totales** → Subtotal
-4. **Generar factura** → Guardar en base de datos
-5. **Enviar email** → Plantilla HTML + logo empresa
-6. **Actualizar inventario** → Reducir stock de productos
+1. **Crear factura** → cliente, items (productos y servicios) y método de pago.
+2. **Validar stock** → solo para productos.
+3. **Calcular totales** → subtotal y total. Con el método **Canje** se permite total 0 y el motivo es obligatorio.
+4. **Guardar la factura** en la base de datos.
+5. **Actualizar inventario** → se descuenta el stock de los productos.
+6. **Enviar el comprobante** por correo si el cliente tiene email.
+
+### Roles y acceso a los datos
+
+| Rol | Acceso |
+|-----|--------|
+| `ADMIN` | Ve y gestiona los datos de todos los usuarios; administra usuarios. |
+| `USER` | Solo ve y modifica los clientes, items y facturas que él creó. |
+
+La propiedad de cada registro se toma de la auditoría (`created_by`), por lo que no depende de lo que envíe el cliente.
 
 ## 🗄️ Base de Datos
 
-### Inicialización Automática
+### Inicialización
 
-El archivo `sql/init.sql` contiene lo mínimo necesario para que el proyecto se ejecute.
+`sql/init.sql` crea el esquema `pos`, las tablas, el catálogo de métodos de pago y el usuario administrador. Si cambias `DB_SCHEMA` en el `.env`, ajusta también el esquema en el script.
 
+### Migraciones
 
-### Estructura de Tablas
+Los cambios de estructura para bases ya existentes están en `sql/migrations/`. Son idempotentes y se ejecutan manualmente, en orden, una vez por despliegue:
 
-- **clients**: Información de clientes
-- **items**: Productos y servicios
-- **invoices**: Cabecera de facturas
-- **invoice_details**: Detalle de items por factura
-- **users**: Usuarios del sistema (autenticación).
-
-**Nota:** El usuario administrador por defecto será **admin** y la contraseña es *173946.$$* si se desea utilizar otra
-se deberá generar tomando el encoder con "BCryptPasswordEncoder".
-
-**Nota:** El script usa el esquema `pos` de forma fija. Si cambias `DB_SCHEMA` en el `.env`, ajusta también el esquema en `sql/init.sql`.
-
-### El sql que insertar el usuario administrador por defecto.
+```bash
+docker exec -i pos-db psql -U $DB_USER -d $DB_NAME < sql/migrations/001_metodo_pago_canje.sql
 ```
-INSERT INTO pos.users
-(user_id, created_at, updated_at, active, complete_name, "password", user_role, username, created_by, updated_by)
-VALUES('51c06a69-2ad3-4192-81be-9b8cccbf82e0', '2025-09-01 18:13:43.227', '2025-09-01 18:13:43.227', true, 'Usuario Administrador', '$2a$10$UQDcJ1WrgN0I1OUyjpRLZOK3fKpo4UFnnDZUkg13bJpb71F2vWc9S', 'ADMIN', 'admin', 'SYSTEM', 'SYSTEM')
-ON CONFLICT (username) DO NOTHING;
-```
+
+Las instalaciones nuevas no las necesitan: `init.sql` ya incluye esos cambios.
+
+### Tablas
+
+- **users**: usuarios del sistema (autenticación y rol).
+- **clients**: clientes.
+- **items**: productos y servicios.
+- **inventories**: stock de los productos.
+- **payment_methods**: métodos de pago.
+- **invoices**: cabecera de facturas.
+- **invoice_details**: detalle de items por factura.
+
+### Usuario administrador por defecto
+
+| Usuario | Contraseña |
+|---------|------------|
+| `admin` | `173946.$$` |
+
+> ⚠️ **Cambia esta contraseña antes de usar el sistema en producción.** Es pública porque está en este repositorio. Puedes cambiarla desde `PUT /v1/users` o reemplazar el hash en `sql/init.sql` por uno generado con `BCryptPasswordEncoder`.
 
 ## 🔒 Seguridad
 
-### JWT Authentication
-
 ```bash
-# Header de autorización requerido
-Authorization: Bearer <jwt_token>
-
-# Ejemplo de login
+# Login
 curl -X POST http://localhost:8080/api/v1/auth/authenticate \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"password"}'
+  -d '{"username":"admin","password":"<tu_contraseña>"}'
+
+# Peticiones autenticadas
+Authorization: Bearer <jwt_token>
 ```
 
-### Configuración de Seguridad
-
-- ✅ Endpoints públicos: `/v1/auth/**`
-- 🔒 Endpoints protegidos: Todos los demás
-- ⏰ Token expiration: Configurable
-- 🔄 Refresh token: Disponible
+- ✅ Rutas públicas: `/v1/auth/**`
+- 🔒 Rutas protegidas: todas las demás
+- ⏰ Access token: expira a los 15 minutos
+- 🔄 Refresh token: expira a los 7 días
+- 🚫 Un usuario desactivado no puede autenticarse ni renovar su token
 
 ## 🤝 Contribuir
 
-1. Fork el proyecto
-2. Crear feature branch (`git checkout -b feature/nueva-funcionalidad`)
-3. Commit cambios (`git commit -m 'Agregar gestión de inventario'`)
-4. Push al branch (`git push origin feature/nueva-funcionalidad`)
-5. Crear Pull Request
-
-## 📝 Notas Importantes
-
-- 🖼️ **Logo**: El archivo `static/logo.png` es opcional pero recomendado
-- 📧 **SendGrid**: Requiere verificación de dominio para producción
-- 📧 **AWS SES**: Requiere verificación de dominio para producción
-- 📧 **SMTP**: Compatible con cualquier proveedor SMTP estándar; usar `SMTP_SECURE=true` para SSL en puerto 465
-- 🗄️ **Base de datos**: Se inicializa automáticamente en primer arranque
-- 🔒 **JWT**: Tokens expiran según configuración (default: 15 minutos)
-- 🔒 **Refresh Token**: El refresh token expira según configuración (default: 7 días)
-- 📦 **Inventario**: Solo se controla para items tipo "PRODUCT"
+1. Haz un fork del proyecto.
+2. Crea una rama (`git checkout -b feature/nueva-funcionalidad`).
+3. Haz commit de los cambios (`git commit -m 'Agregar nueva funcionalidad'`).
+4. Sube la rama (`git push origin feature/nueva-funcionalidad`).
+5. Abre un Pull Request.
 
 ## 📝 Licencia
 
@@ -349,7 +350,7 @@ Este proyecto está bajo la licencia MIT. Ver [LICENSE](LICENSE) para más detal
 
 **Anthony Flores Boza**
 - GitHub: [@anthonyfloresdev](https://github.com/anthonyfloresdev)
-- LinkedIn: [Anthony Flores Boza](www.linkedin.com/in/anthony-flores-boza-1b0533212)
+- LinkedIn: [Anthony Flores Boza](https://www.linkedin.com/in/anthony-flores-boza-1b0533212)
 - Email: contacto@anthonyflores.dev
 
 ---
