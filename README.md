@@ -11,7 +11,7 @@
 
 ## 📋 Descripción
 
-API REST en Spring Boot para la gestión de un punto de venta (POS). Permite administrar clientes, productos, servicios e inventario, emitir facturas y enviarlas por correo con una plantilla HTML personalizable. Cada usuario trabaja con sus propios datos y el administrador tiene acceso a todo.
+API REST en Spring Boot para la gestión de un punto de venta (POS). Permite administrar clientes, productos, servicios e inventario, emitir facturas y enviarlas por correo con una plantilla HTML personalizable, y registrar los gastos del negocio para comparar ingresos vs gastos. Cada usuario trabaja con sus propios datos y el administrador tiene acceso a todo.
 
 ## ✨ Características Principales
 
@@ -21,7 +21,8 @@ API REST en Spring Boot para la gestión de un punto de venta (POS). Permite adm
     - **Servicios**: sin manejo de inventario.
 - 🧾 **Facturación**: creación, consulta por rango de fechas, totales y anulación.
 - 💳 **Métodos de pago**: catálogo de métodos de pago, incluido **Canje** (permite facturas en 0 y exige el motivo).
-- 📊 **Tablero**: resumen del día (cantidad y monto de facturas, clientes activos).
+- 💸 **Gastos**: registro de gastos por categoría; las compras de productos suman stock al inventario.
+- 📊 **Tablero**: resumen del día y balance de ingresos vs gastos por período, con los gastos por categoría.
 - 📧 **Envío por correo**: comprobante HTML con SendGrid, AWS SES o SMTP.
 - 🎨 **Marca configurable**: colores, tipografía y logo de los correos se definen por variables de entorno, sin tocar la plantilla.
 - 🔐 **Seguridad JWT**: access token + refresh token con Spring Security.
@@ -226,7 +227,9 @@ Todas las rutas llevan el prefijo `CONTEXT_PATH_URL` (por ejemplo `/api`). Los l
 | Inventario | `GET/POST/PUT /v1/inventories`, `GET/DELETE /v1/inventories/{id}` |
 | Facturas | `GET/POST/PUT /v1/invoices` (`initialDate`, `endDate`), `GET /v1/invoices/total`, `GET/DELETE /v1/invoices/{id}`, `GET /v1/invoices/all` (ADMIN) |
 | Métodos de pago | `GET /v1/payment-methods` |
-| Tablero | `GET /v1/dashboard/summary?date=YYYY-MM-DD` |
+| Gastos | `GET/POST/PUT /v1/expenses` (`initialDate`, `endDate`, filtros `categoryId`, `search`), `GET /v1/expenses/total`, `GET/DELETE /v1/expenses/{id}`, `GET /v1/expenses/all` (ADMIN) |
+| Categorías de gastos | `GET/POST/PUT /v1/expense-categories`, `GET/DELETE /v1/expense-categories/{id}` |
+| Tablero | `GET /v1/dashboard/summary?date=YYYY-MM-DD`, `GET /v1/dashboard/balance?initialDate=…&endDate=…` |
 | Usuarios | `GET/POST/PUT /v1/users`, `GET/DELETE /v1/users/{id}` |
 
 En los listados, un `ADMIN` puede enviar el parámetro `username` para consultar los datos de otro usuario. Las rutas `/byUser/...` se mantienen por compatibilidad con versiones anteriores, pero están obsoletas.
@@ -273,12 +276,39 @@ En los listados, un `ADMIN` puede enviar el parámetro `username` para consultar
 5. **Actualizar inventario** → se descuenta el stock de los productos.
 6. **Enviar el comprobante** por correo si el cliente tiene email.
 
+### Gastos
+
+Los gastos son las salidas de dinero del negocio. La ganancia del período se calcula como **ingresos (facturas) − gastos**, con `GET /v1/dashboard/balance`.
+
+- **Gasto simple** (alquiler, luz, salarios…): se indica el monto.
+- **Compra de productos**: se envían detalles (producto, cantidad y costo unitario). El monto se calcula con los detalles y la cantidad se **suma al stock** de cada producto.
+- **Editar**: se pueden cambiar los datos generales (fecha, categoría, descripción, método de pago, proveedor, comprobante) y el monto de un gasto simple. Los detalles de una compra no se editan; para corregirlos se anula el gasto y se registra de nuevo.
+- **Anular** (`DELETE`): el gasto deja de contar en los totales y, si era una compra, se resta del stock lo que había sumado. No se permite si el stock actual es menor a lo comprado.
+- Ajustar el inventario a mano no genera gastos: solo las compras mueven dinero y stock a la vez.
+
+```json
+// Compra de productos
+{
+  "date": "2026-12-02",
+  "category": { "id": "7b1e2c40-0001-4a6e-9c1a-5f0d3e8a0001" },
+  "description": "Compra de ceras",
+  "paymentMethod": { "code": "01" },
+  "supplier": "Distribuidora XYZ",
+  "receiptNumber": "F-00123",
+  "details": [
+    { "item": { "id": "<id del producto>" }, "quantity": 5, "unitCost": 2500 }
+  ]
+}
+```
+
+**Categorías:** `sql/init.sql` crea categorías predeterminadas (Compra de productos, Insumos de trabajo, Alquiler, Servicios públicos, Salarios y comisiones, Equipo y mantenimiento, Publicidad, Impuestos y permisos, Otros). Las ve cualquier usuario y solo un `ADMIN` las modifica. Cada usuario puede crear, editar y eliminar sus propias categorías; el campo `editable` indica si el usuario actual puede modificarla. Eliminar una categoría la desactiva: los gastos que ya la usan la conservan.
+
 ### Roles y acceso a los datos
 
 | Rol | Acceso |
 |-----|--------|
 | `ADMIN` | Ve y gestiona los datos de todos los usuarios; administra usuarios. |
-| `USER` | Solo ve y modifica los clientes, items y facturas que él creó. |
+| `USER` | Solo ve y modifica los clientes, items, facturas, gastos y categorías de gastos que él creó (más las categorías predeterminadas). |
 
 La propiedad de cada registro se toma de la auditoría (`created_by`), por lo que no depende de lo que envíe el cliente.
 
@@ -286,7 +316,7 @@ La propiedad de cada registro se toma de la auditoría (`created_by`), por lo qu
 
 ### Inicialización
 
-`sql/init.sql` crea el esquema `pos`, las tablas, el catálogo de métodos de pago y el usuario administrador. Si cambias `DB_SCHEMA` en el `.env`, ajusta también el esquema en el script.
+`sql/init.sql` crea el esquema `pos`, las tablas, el catálogo de métodos de pago, las categorías de gastos predeterminadas y el usuario administrador. Si cambias `DB_SCHEMA` en el `.env`, ajusta también el esquema en el script.
 
 ### Migraciones
 
@@ -294,7 +324,10 @@ Los cambios de estructura para bases ya existentes están en `sql/migrations/`. 
 
 ```bash
 docker exec -i pos-db psql -U $DB_USER -d $DB_NAME < sql/migrations/001_metodo_pago_canje.sql
+docker exec -i pos-db psql -U $DB_USER -d $DB_NAME < sql/migrations/002_modulo_gastos.sql
 ```
+
+Ejecuta las migraciones **antes** de iniciar la nueva versión de la API.
 
 Las instalaciones nuevas no las necesitan: `init.sql` ya incluye esos cambios.
 
@@ -307,6 +340,9 @@ Las instalaciones nuevas no las necesitan: `init.sql` ya incluye esos cambios.
 - **payment_methods**: métodos de pago.
 - **invoices**: cabecera de facturas.
 - **invoice_details**: detalle de items por factura.
+- **expense_categories**: categorías de gastos.
+- **expenses**: gastos.
+- **expense_details**: productos comprados en un gasto.
 
 ### Usuario administrador por defecto
 
