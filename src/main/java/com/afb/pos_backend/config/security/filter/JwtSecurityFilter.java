@@ -41,8 +41,8 @@ public class JwtSecurityFilter extends OncePerRequestFilter {
         String username = jwtService.extractUsername(jwt);
         try {
             UserDetails user = userService.loadUserByUsername(username);
-            // Un usuario inactivo, o un token anterior al último cambio de contraseña, no se autentica.
-            if (!user.isEnabled() || !jwtService.isIssuedAfterPasswordChange(jwt, (User) user)) {
+            // Un usuario inactivo, o un token emitido antes del último cambio de contraseña, no se autentica.
+            if (!user.isEnabled() || !jwtService.matchesCurrentPassword(jwt, (User) user)) {
                 filterChain.doFilter(request, response);
                 return;
             }

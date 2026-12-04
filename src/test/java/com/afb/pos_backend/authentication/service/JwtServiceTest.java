@@ -2,7 +2,6 @@ package com.afb.pos_backend.authentication.service;
 
 import com.afb.pos_backend.common.dto.RoleUser;
 import com.afb.pos_backend.user.persistence.entity.User;
-import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,30 +32,42 @@ class JwtServiceTest {
     void testTokenValidWithoutPasswordChange() {
         String token = jwtService.generateToken(user);
 
-        assertThat(jwtService.isIssuedAfterPasswordChange(token, user)).isTrue();
+        assertThat(jwtService.matchesCurrentPassword(token, user)).isTrue();
     }
 
     @Test
-    @DisplayName("Un token emitido antes del cambio de contraseña deja de ser válido.")
-    void testTokenIssuedBeforePasswordChangeIsRejected() {
+    @DisplayName("Cambiar la contraseña invalida el token y el refresh token emitidos antes.")
+    void testTokensIssuedBeforePasswordChangeAreRejected() {
         String token = jwtService.generateToken(user);
-        Instant issuedAt = jwtService.extractClaim(token, Claims::getIssuedAt).toInstant();
-        user.setPasswordChangedAt(issuedAt.plusSeconds(1));
-
-        assertThat(jwtService.isIssuedAfterPasswordChange(token, user)).isFalse();
         String refreshToken = jwtService.generateRefreshToken(user);
-        user.setPasswordChangedAt(jwtService.extractClaim(refreshToken, Claims::getIssuedAt).toInstant().plusSeconds(1));
-        assertThat(jwtService.isIssuedAfterPasswordChange(refreshToken, user)).isFalse();
+
+        user.setPasswordChangedAt(Instant.now().truncatedTo(ChronoUnit.MILLIS));
+
+        assertThat(jwtService.matchesCurrentPassword(token, user)).isFalse();
+        assertThat(jwtService.matchesCurrentPassword(refreshToken, user)).isFalse();
     }
 
     @Test
-    @DisplayName("Un token emitido en el mismo segundo del cambio sigue siendo válido.")
-    void testTokenIssuedSameSecondAsPasswordChangeIsValid() {
-        // El cambio ocurre a mitad de un segundo; el token guarda la emisión sin milisegundos.
-        Instant change = Instant.now().truncatedTo(ChronoUnit.SECONDS).plusMillis(700);
-        user.setPasswordChangedAt(change);
-        String token = jwtService.generateToken(user);
+    @DisplayName("Un token emitido en el mismo segundo pero antes del cambio también se invalida.")
+    void testTokenIssuedSameSecondBeforeChangeIsRejected() {
+        Instant firstChange = Instant.now().truncatedTo(ChronoUnit.SECONDS).plusMillis(100);
+        user.setPasswordChangedAt(firstChange);
+        String tokenBeforeSecondChange = jwtService.generateToken(user);
 
-        assertThat(jwtService.isIssuedAfterPasswordChange(token, user)).isTrue();
+        // Segundo cambio, en el mismo segundo que el anterior.
+        user.setPasswordChangedAt(firstChange.plusMillis(500));
+
+        assertThat(jwtService.matchesCurrentPassword(tokenBeforeSecondChange, user)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Los tokens emitidos después del cambio son válidos de inmediato.")
+    void testTokenIssuedAfterChangeIsValid() {
+        user.setPasswordChangedAt(Instant.now().truncatedTo(ChronoUnit.MILLIS));
+        String token = jwtService.generateToken(user);
+        String refreshToken = jwtService.generateRefreshToken(user);
+
+        assertThat(jwtService.matchesCurrentPassword(token, user)).isTrue();
+        assertThat(jwtService.matchesCurrentPassword(refreshToken, user)).isTrue();
     }
 }

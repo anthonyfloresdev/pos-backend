@@ -38,7 +38,7 @@ public class AuthenticationService {
 
         if (!user.isEnabled()
                 || !jwtService.isTokenValid(refreshToken, username)
-                || !jwtService.isIssuedAfterPasswordChange(refreshToken, (User) user)) {
+                || !jwtService.matchesCurrentPassword(refreshToken, (User) user)) {
             throw new AuthenticationException("El refresh token es inválido o está expirado.") {
             };
         }

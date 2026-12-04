@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 @Service
 @Transactional
@@ -126,7 +127,7 @@ public class UserServiceImplementation implements UserService {
         if (user.getPassword() != null && !user.getPassword().isBlank()) {
             validatePassword(user.getPassword());
             userEntity.setPassword(encoder.encode(user.getPassword()));
-            userEntity.setPasswordChangedAt(Instant.now());
+            userEntity.setPasswordChangedAt(Instant.now().truncatedTo(ChronoUnit.MILLIS));
         }
         if (user.getRole() != null && currentUser.isAdmin()) {
             userEntity.setRole(user.getRole());

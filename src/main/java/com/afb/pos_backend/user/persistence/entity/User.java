@@ -45,8 +45,9 @@ public class User extends Auditable implements UserDetails {
     private Boolean active;
 
     /**
-     * Momento del último cambio de contraseña. Los tokens emitidos antes dejan de ser válidos,
-     * así se cierran las sesiones abiertas en otros dispositivos. Nulo si nunca se cambió.
+     * Momento del último cambio de contraseña, en milisegundos. Cada token guarda el valor vigente al
+     * emitirse; si no coincide con este, el token deja de ser válido. Así cambiar la contraseña cierra
+     * las sesiones abiertas en otros dispositivos. Nulo si nunca se cambió.
      */
     @Column(name = "password_changed_at")
     private Instant passwordChangedAt;
