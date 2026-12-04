@@ -2,6 +2,7 @@ package com.afb.pos_backend.expense.service;
 
 import com.afb.pos_backend.expense.dto.CategoryTotalDTO;
 import com.afb.pos_backend.expense.dto.ExpenseDTO;
+import com.afb.pos_backend.payment.dto.PaymentMethodTotalDTO;
 import org.springframework.data.domain.Page;
 
 import java.math.BigDecimal;
@@ -40,6 +41,16 @@ public interface ExpenseService {
      * Monto gastado por categoría dentro del rango de fechas, de la categoría con más gasto a la de menos.
      */
     List<CategoryTotalDTO> getTotalsByCategory(String username, LocalDate initialDate, LocalDate endDate);
+
+    /**
+     * Total gastado por método de pago dentro del rango de fechas (gastos no anulados).
+     */
+    List<PaymentMethodTotalDTO> getTotalsByPaymentMethod(String username, LocalDate initialDate, LocalDate endDate);
+
+    /**
+     * Cantidad de gastos no anulados del usuario dentro del rango de fechas.
+     */
+    long countExpenses(String username, LocalDate initialDate, LocalDate endDate);
 
     ExpenseDTO getExpense(String uid);
 

@@ -1,5 +1,6 @@
 package com.afb.pos_backend.expense.service;
 
+import com.afb.pos_backend.common.constant.MessageConstant;
 import com.afb.pos_backend.common.dto.ItemType;
 import com.afb.pos_backend.common.security.CurrentUserProvider;
 import com.afb.pos_backend.config.exception.model.BadRequestException;
@@ -132,6 +133,19 @@ public class ExpenseServiceTest {
         assertThrows(BadRequestException.class, () -> service.createExpense(expense(BigDecimal.ZERO)));
         assertThrows(BadRequestException.class, () -> service.createExpense(expense(null)));
 
+        verify(repository, never()).save(any(Expense.class));
+    }
+
+    @Test
+    @DisplayName("Un gasto con el método de pago Canje se rechaza.")
+    void testCreateExpenseWithExchangeMethod() {
+        when(paymentMethodRepository.findById("CJ")).thenReturn(Optional.of(new PaymentMethod("CJ", "Canje", true, true)));
+        ExpenseDTO expense = expense(new BigDecimal("5000"));
+        expense.setPaymentMethod(new PaymentMethodDTO("CJ", null, null));
+
+        BadRequestException error = assertThrows(BadRequestException.class, () -> service.createExpense(expense));
+
+        assertThat(error.getMessage()).isEqualTo(MessageConstant.EXPENSE_EXCHANGE_METHOD_ERROR);
         verify(repository, never()).save(any(Expense.class));
     }
 

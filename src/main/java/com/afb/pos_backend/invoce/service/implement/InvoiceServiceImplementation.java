@@ -16,6 +16,7 @@ import com.afb.pos_backend.invoce.persistence.specification.InvoiceSpecification
 import com.afb.pos_backend.invoce.service.InvoiceService;
 import com.afb.pos_backend.item.persistence.repository.ItemRepository;
 import com.afb.pos_backend.payment.dto.PaymentMethodDTO;
+import com.afb.pos_backend.payment.dto.PaymentMethodTotalDTO;
 import com.afb.pos_backend.payment.persistence.entity.PaymentMethod;
 import com.afb.pos_backend.payment.persistence.repository.PaymentMethodRepository;
 import lombok.AllArgsConstructor;
@@ -33,6 +34,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Service
 @Transactional
@@ -134,6 +136,14 @@ public class InvoiceServiceImplementation implements InvoiceService {
         validateDateRange(initialDate, endDate);
         String owner = currentUser.resolveOwner(username);
         return repository.getTotalByUserAndDateRange(owner, startOfDay(initialDate), endOfDay(endDate));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PaymentMethodTotalDTO> getTotalsByPaymentMethod(String username, LocalDate initialDate, LocalDate endDate) {
+        validateDateRange(initialDate, endDate);
+        String owner = currentUser.resolveOwner(username);
+        return repository.getTotalsByPaymentMethod(owner, startOfDay(initialDate), endOfDay(endDate));
     }
 
     /**

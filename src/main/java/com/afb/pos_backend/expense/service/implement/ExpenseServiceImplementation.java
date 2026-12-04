@@ -18,6 +18,7 @@ import com.afb.pos_backend.expense.service.ExpenseService;
 import com.afb.pos_backend.inventory.persistence.entity.Inventory;
 import com.afb.pos_backend.item.persistence.entity.Item;
 import com.afb.pos_backend.item.persistence.repository.ItemRepository;
+import com.afb.pos_backend.payment.dto.PaymentMethodTotalDTO;
 import com.afb.pos_backend.payment.persistence.entity.PaymentMethod;
 import com.afb.pos_backend.payment.persistence.repository.PaymentMethodRepository;
 import lombok.AllArgsConstructor;
@@ -120,6 +121,22 @@ public class ExpenseServiceImplementation implements ExpenseService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<PaymentMethodTotalDTO> getTotalsByPaymentMethod(String username, LocalDate initialDate, LocalDate endDate) {
+        validateDateRange(initialDate, endDate);
+        String owner = currentUser.resolveOwner(username);
+        return repository.getTotalsByPaymentMethod(owner, initialDate, endDate);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countExpenses(String username, LocalDate initialDate, LocalDate endDate) {
+        validateDateRange(initialDate, endDate);
+        String owner = currentUser.resolveOwner(username);
+        return repository.countByOwnerAndDateRange(owner, initialDate, endDate);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public ExpenseDTO getExpense(String uid) {
         if (uid == null || uid.isBlank()) {
             throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "identificador del gasto"));
@@ -214,8 +231,13 @@ public class ExpenseServiceImplementation implements ExpenseService {
         if (code == null || code.isBlank()) {
             throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "método de pago"));
         }
-        return paymentMethodRepository.findById(code)
+        PaymentMethod paymentMethod = paymentMethodRepository.findById(code)
                 .orElseThrow(() -> new NotFoundException(String.format(MessageConstant.NOT_FOUND_ERROR, "método de pago")));
+        // El canje es un intercambio sin dinero: no aplica a un gasto.
+        if (paymentMethod.isExchangeMethod()) {
+            throw new BadRequestException(MessageConstant.EXPENSE_EXCHANGE_METHOD_ERROR);
+        }
+        return paymentMethod;
     }
 
     /**

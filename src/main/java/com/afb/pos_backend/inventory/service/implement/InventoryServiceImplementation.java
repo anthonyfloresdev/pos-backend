@@ -5,6 +5,7 @@ import com.afb.pos_backend.common.security.CurrentUserProvider;
 import com.afb.pos_backend.config.exception.model.BadRequestException;
 import com.afb.pos_backend.config.exception.model.NotFoundException;
 import com.afb.pos_backend.inventory.dto.InventoryDTO;
+import com.afb.pos_backend.inventory.dto.LowStockItemDTO;
 import com.afb.pos_backend.inventory.persistence.entity.Inventory;
 import com.afb.pos_backend.inventory.persistence.repository.InventoryRepository;
 import com.afb.pos_backend.inventory.service.InventoryService;
@@ -17,6 +18,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @Transactional
@@ -86,6 +89,12 @@ public class InventoryServiceImplementation implements InventoryService {
         repository.deleteById(uid);
         log.info("Se ha eliminado el inventario con identificador {}.", uid);
         return String.format("El inventario con identificador: %s ha sido borrado", uid);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<LowStockItemDTO> getLowStockItems(String username) {
+        return repository.findLowStockByOwner(currentUser.resolveOwner(username));
     }
 
     /**

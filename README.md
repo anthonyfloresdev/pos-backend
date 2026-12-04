@@ -22,7 +22,7 @@ API REST en Spring Boot para la gestión de un punto de venta (POS). Permite adm
 - 🧾 **Facturación**: creación, consulta por rango de fechas, totales y anulación.
 - 💳 **Métodos de pago**: catálogo de métodos de pago, incluido **Canje** (permite facturas en 0 y exige el motivo).
 - 💸 **Gastos**: registro de gastos por categoría; las compras de productos suman stock al inventario.
-- 📊 **Tablero**: resumen del día y balance de ingresos vs gastos por período, con los gastos por categoría.
+- 📊 **Tablero**: resumen del día, balance de ingresos vs gastos por período o acumulado (con desglose por método de pago y por categoría), movimientos del día y productos por reponer.
 - 📧 **Envío por correo**: comprobante HTML con SendGrid, AWS SES o SMTP.
 - 🎨 **Marca configurable**: colores, tipografía y logo de los correos se definen por variables de entorno, sin tocar la plantilla.
 - 🔐 **Seguridad JWT**: access token + refresh token con Spring Security.
@@ -229,7 +229,7 @@ Todas las rutas llevan el prefijo `CONTEXT_PATH_URL` (por ejemplo `/api`). Los l
 | Métodos de pago | `GET /v1/payment-methods` |
 | Gastos | `GET/POST/PUT /v1/expenses` (`initialDate`, `endDate`, filtros `categoryId`, `search`), `GET /v1/expenses/total`, `GET/DELETE /v1/expenses/{id}`, `GET /v1/expenses/all` (ADMIN) |
 | Categorías de gastos | `GET/POST/PUT /v1/expense-categories`, `GET/DELETE /v1/expense-categories/{id}` |
-| Tablero | `GET /v1/dashboard/summary?date=YYYY-MM-DD`, `GET /v1/dashboard/balance?initialDate=…&endDate=…` |
+| Tablero | `GET /v1/dashboard/summary?date=YYYY-MM-DD`, `GET /v1/dashboard/balance?initialDate=…&endDate=…`, `GET /v1/dashboard/movements?date=…&limit=20`, `GET /v1/dashboard/low-stock` |
 | Usuarios | `GET/POST/PUT /v1/users`, `GET/DELETE /v1/users/{id}` |
 
 En los listados, un `ADMIN` puede enviar el parámetro `username` para consultar los datos de otro usuario. Las rutas `/byUser/...` se mantienen por compatibilidad con versiones anteriores, pero están obsoletas.
@@ -276,6 +276,14 @@ En los listados, un `ADMIN` puede enviar el parámetro `username` para consultar
 5. **Actualizar inventario** → se descuenta el stock de los productos.
 6. **Enviar el comprobante** por correo si el cliente tiene email.
 
+### Tablero
+
+Todos los endpoints del tablero devuelven los datos del usuario autenticado; un ADMIN puede pasar `username` para ver los de otro. Se recomienda enviar la fecha local del dispositivo.
+
+- **`/balance`**: ingresos, gastos y balance del rango, con la cantidad de facturas y de gastos, el desglose **por método de pago** (lo que entró, salió y quedó en cada uno; los métodos visibles aparecen siempre y Canje se omite porque no mueve dinero) y los gastos por categoría. Sin `initialDate` devuelve el **acumulado** de todo el historial hasta `endDate`.
+- **`/movements`**: facturas y gastos de un día en una sola lista. Las facturas van por hora, de la más reciente a la más antigua; los gastos, que solo guardan el día, van al final.
+- **`/low-stock`**: productos activos cuyo stock llegó al mínimo configurado en su inventario.
+
 ### Gastos
 
 Los gastos son las salidas de dinero del negocio. La ganancia del período se calcula como **ingresos (facturas) − gastos**, con `GET /v1/dashboard/balance`.
@@ -285,6 +293,7 @@ Los gastos son las salidas de dinero del negocio. La ganancia del período se ca
 - **Editar**: se pueden cambiar los datos generales (fecha, categoría, descripción, método de pago, proveedor, comprobante) y el monto de un gasto simple. Los detalles de una compra no se editan; para corregirlos se anula el gasto y se registra de nuevo.
 - **Anular** (`DELETE`): el gasto deja de contar en los totales y, si era una compra, se resta del stock lo que había sumado. No se permite si el stock actual es menor a lo comprado.
 - Ajustar el inventario a mano no genera gastos: solo las compras mueven dinero y stock a la vez.
+- El método de pago **Canje** no aplica a los gastos: es un intercambio sin dinero.
 
 ```json
 // Compra de productos

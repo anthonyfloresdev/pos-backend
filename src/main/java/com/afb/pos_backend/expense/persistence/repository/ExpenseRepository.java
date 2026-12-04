@@ -1,6 +1,7 @@
 package com.afb.pos_backend.expense.persistence.repository;
 
 import com.afb.pos_backend.expense.dto.CategoryTotalDTO;
+import com.afb.pos_backend.payment.dto.PaymentMethodTotalDTO;
 import com.afb.pos_backend.expense.persistence.entity.Expense;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -33,6 +34,28 @@ public interface ExpenseRepository extends JpaRepository<Expense, String>, JpaSp
             "GROUP BY c.id, c.name " +
             "ORDER BY SUM(e.amount) DESC, c.name")
     List<CategoryTotalDTO> getTotalsByCategory(
+            @Param("owner") String owner,
+            @Param("initialDate") LocalDate initialDate,
+            @Param("endDate") LocalDate endDate
+    );
+
+    @Query("SELECT new com.afb.pos_backend.payment.dto.PaymentMethodTotalDTO(pm.code, pm.description, SUM(e.amount)) " +
+            "FROM Expense e JOIN e.paymentMethod pm " +
+            "WHERE e.createdBy = :owner " +
+            "AND e.date BETWEEN :initialDate AND :endDate " +
+            "AND e.annulled = false " +
+            "GROUP BY pm.code, pm.description")
+    List<PaymentMethodTotalDTO> getTotalsByPaymentMethod(
+            @Param("owner") String owner,
+            @Param("initialDate") LocalDate initialDate,
+            @Param("endDate") LocalDate endDate
+    );
+
+    @Query("SELECT COUNT(e) FROM Expense e " +
+            "WHERE e.createdBy = :owner " +
+            "AND e.date BETWEEN :initialDate AND :endDate " +
+            "AND e.annulled = false")
+    long countByOwnerAndDateRange(
             @Param("owner") String owner,
             @Param("initialDate") LocalDate initialDate,
             @Param("endDate") LocalDate endDate
