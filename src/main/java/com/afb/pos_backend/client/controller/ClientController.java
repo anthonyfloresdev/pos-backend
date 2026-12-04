@@ -26,8 +26,22 @@ public class ClientController {
         return ResponseEntity.status(HttpStatus.OK).body(service.createClient(client));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','USER')")
+    /**
+     * Clientes activos del usuario autenticado, ordenados por nombre.
+     * Un ADMIN puede indicar el parámetro username para consultar los de otro usuario.
+     */
     @GetMapping(path = "", produces = {MediaType.APPLICATION_JSON_VALUE})
+    public ResponseEntity<Page<ClientDTO>> getClients(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String username,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return ResponseEntity.status(HttpStatus.OK).body(service.getClients(username, search, page, size));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping(path = "/all", produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<Page<ClientDTO>> getAllClients(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "5") int size
@@ -35,7 +49,10 @@ public class ClientController {
         return ResponseEntity.status(HttpStatus.OK).body(service.getAllClients(page, size));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','USER')")
+    /**
+     * @deprecated Usar GET /v1/clients. Se mantiene por compatibilidad con versiones anteriores de la app.
+     */
+    @Deprecated
     @GetMapping(path = "/byUser/{username}", produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<Page<ClientDTO>> getAllClientsOfUser(
             @RequestParam(required = false) String search,
@@ -43,11 +60,7 @@ public class ClientController {
             @RequestParam(defaultValue = "5") int size,
             @PathVariable String username
     ) {
-        if (search != null) {
-            return ResponseEntity.status(HttpStatus.OK).body(service.getAllClientsOfUser(page, size, username, search));
-        }
-
-        return ResponseEntity.status(HttpStatus.OK).body(service.getAllClientsOfUser(page, size, username));
+        return ResponseEntity.status(HttpStatus.OK).body(service.getClients(username, search, page, size));
     }
 
     @GetMapping(path = "/{id}", produces = {MediaType.APPLICATION_JSON_VALUE})

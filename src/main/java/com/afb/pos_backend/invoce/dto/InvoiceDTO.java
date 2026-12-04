@@ -29,11 +29,11 @@ public class InvoiceDTO {
     private ClientDTO client;
 
     @NotNull(message = "El total es obligatorio.")
-    @DecimalMin(value = "1.0", message = "El total debe ser mayor a 0.")
+    @DecimalMin(value = "0.0", message = "El total no puede ser negativo.")
     private BigDecimal total;
 
     @NotNull(message = "El total es obligatorio.")
-    @DecimalMin(value = "1.0", message = "El total debe ser mayor a 0.")
+    @DecimalMin(value = "0.0", message = "El total no puede ser negativo.")
     private BigDecimal subtotal;
 
     @NotNull(message = "La fecha es obligatoria.")
@@ -47,6 +47,12 @@ public class InvoiceDTO {
 
     @NotNull(message = "El método de pago es requerido")
     private PaymentMethodDTO paymentMethod;
+
+    /**
+     * Motivo del canje. Obligatorio solo cuando el método de pago es de canje.
+     */
+    @Size(max = 500, message = "El motivo no puede superar los 500 caracteres.")
+    private String concept;
 
     // Date formatted dd-MM-yyyy
     public String getDateFormatted() {

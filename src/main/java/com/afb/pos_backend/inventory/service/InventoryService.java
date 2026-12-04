@@ -9,7 +9,7 @@ public interface InventoryService {
 
     Page<InventoryDTO> getAllInventories(int page, int size);
 
-    Page<InventoryDTO> getAllInventoriesOfUser(int page, int size, String uid);
+    Page<InventoryDTO> getAllInventoriesOfUser(int page, int size, String username);
 
     InventoryDTO getInventory(String uid);
 

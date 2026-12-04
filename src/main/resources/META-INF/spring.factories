@@ -1,0 +1,2 @@
+org.springframework.boot.env.EnvironmentPostProcessor=\
+com.afb.pos_backend.config.environment.DotenvEnvironmentPostProcessor

@@ -31,11 +31,11 @@ public class InvoiceDetailDTO {
     private int amount;
 
     @NotNull(message = "El subtotal es obligatorio.")
-    @DecimalMin(value = "1.0", message = "El subtotal debe ser mayor a 0.")
+    @DecimalMin(value = "0.0", message = "El subtotal no puede ser negativo.")
     private BigDecimal subtotal;
 
     @NotNull(message = "El total es obligatorio.")
-    @DecimalMin(value = "1.0", message = "El total debe ser mayor a 0.")
+    @DecimalMin(value = "0.0", message = "El total no puede ser negativo.")
     private BigDecimal total;
 
 }

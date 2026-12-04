@@ -1,8 +1,7 @@
 spring:
   application:
     name: pos-backend
-  config:
-    import: optional:file:.env[.properties]
+  # El archivo .env se carga en UTF-8 con DotenvEnvironmentPostProcessor (ver config/environment).
 
   datasource:
     url: jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}?currentSchema=${DB_SCHEMA}
@@ -18,17 +17,6 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
     show-sql: false
 
-  mail:
-    host: ${EMAIL_HOST}
-    port: ${EMAIL_PORT}
-    username: ${EMAIL_USERNAME}
-    password: ${EMAIL_PASSWORD}
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls.enable: true
-          ssl.trust: ${EMAIL_HOST}
 server:
   servlet:
     context-path: ${CONTEXT_PATH_URL}
@@ -55,3 +43,12 @@ app:
   company-address: ${COMPANY_ADDRESS}
   company-phone: ${COMPANY_PHONE}
   company-email: ${COMPANY_EMAIL}
+
+  # Marca usada en los correos. Todas son opcionales; sin valores se usa un diseño neutro.
+  brand:
+    primary-color: "${BRAND_PRIMARY_COLOR:#2E6DB4}"
+    header-color: "${BRAND_HEADER_COLOR:#1F1F1F}"
+    title-font: "${BRAND_TITLE_FONT:}"
+    show-stripe: "${BRAND_SHOW_STRIPE:false}"
+    # Ruta a un archivo de logo (png o jpg). Vacío: se usa src/main/resources/static/logo.png si existe.
+    logo-path: "${APP_LOGO_PATH:}"

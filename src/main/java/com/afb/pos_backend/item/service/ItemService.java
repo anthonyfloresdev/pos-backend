@@ -4,27 +4,28 @@ import com.afb.pos_backend.common.dto.ItemType;
 import com.afb.pos_backend.item.dto.ItemDTO;
 import org.springframework.data.domain.Page;
 
-
 public interface ItemService {
-
     ItemDTO createItem(ItemDTO item);
 
-    Page<ItemDTO> getAllItems(int page, int size);
+    /**
+     * Todos los artículos de todos los usuarios (uso exclusivo de ADMIN).
+     *
+     * @param type tipo opcional de artículo.
+     */
+    Page<ItemDTO> getAllItems(ItemType type, int page, int size);
 
-    Page<ItemDTO> getAllItems(int page, int size, ItemType type);
-
-    Page<ItemDTO> getAllItemsOfUser(int page, int size, String uid);
-
-    Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String uid);
-
-    Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String uid, String search);
-
-    Page<ItemDTO> getAllItemsOfUserAndSearch(int page, int size, String uid, String search);
+    /**
+     * Artículos activos del usuario, ordenados por nombre.
+     *
+     * @param username usuario dueño; nulo o vacío para el usuario autenticado (solo ADMIN puede indicar otro).
+     * @param type     tipo opcional de artículo (producto o servicio).
+     * @param search   texto opcional a buscar en nombre o código.
+     */
+    Page<ItemDTO> getItems(String username, ItemType type, String search, int page, int size);
 
     ItemDTO getItem(String uid);
 
     ItemDTO updateItem(ItemDTO item);
 
     String deleteItem(String uid);
-
 }

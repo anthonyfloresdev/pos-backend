@@ -59,18 +59,22 @@ CREATE TABLE pos.clients (
 CREATE TABLE pos.payment_methods (
     code VARCHAR(2) PRIMARY KEY,
     description VARCHAR(100) NOT NULL,
-    visible BOOLEAN NOT NULL DEFAULT TRUE
+    visible BOOLEAN NOT NULL DEFAULT TRUE,
+    -- Canje: permite facturas en 0 y exige el motivo del canje.
+    exchange BOOLEAN NOT NULL DEFAULT FALSE
 );
 
-INSERT INTO pos.payment_methods (code, description, visible) VALUES
-('01', 'Efectivo', true),
-('02', 'Tarjeta', true),
-('03', 'Cheque',false),
-('04', 'Transferencia o depósito bancario', false),
-('05', 'Recaudado por un tercero', false),
-('06', 'SINPE Móvil',true),
-('07', 'Plataforma digital', false),
-('99', 'Otros', true);
+INSERT INTO pos.payment_methods (code, description, visible, exchange) VALUES
+('01', 'Efectivo', true, false),
+('02', 'Tarjeta', true, false),
+('03', 'Cheque',false, false),
+('04', 'Transferencia o depósito bancario', false, false),
+('05', 'Recaudado por un tercero', false, false),
+('06', 'SINPE Móvil',true, false),
+('07', 'Plataforma digital', false, false),
+('99', 'Otros', true, false),
+-- Código interno (no corresponde a un código de Hacienda).
+('CJ', 'Canje', true, true);
 
 
 -- pos.items definition
@@ -141,6 +145,7 @@ CREATE TABLE pos.invoices (
 	client varchar(255) NULL,
 	updated_by varchar(255) NULL,
 	payment_method varchar(255) NOT NULL,
+	concept varchar(500) NULL,
 	CONSTRAINT invoices_pkey PRIMARY KEY (invoice_id)
 );
 

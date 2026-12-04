@@ -49,6 +49,10 @@ public class Invoice extends Auditable {
     @JoinColumn(name = "payment_method", nullable = false)
     private PaymentMethod paymentMethod;
 
+    // Motivo del canje (solo para el método de pago de canje).
+    @Column(name = "concept", length = 500)
+    private String concept;
+
     public void addDetail(InvoiceDetail detail) {
         detail.setInvoice(this);
         this.details.add(detail);

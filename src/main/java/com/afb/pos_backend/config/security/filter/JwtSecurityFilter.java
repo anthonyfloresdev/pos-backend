@@ -40,6 +40,10 @@ public class JwtSecurityFilter extends OncePerRequestFilter {
         String username = jwtService.extractUsername(jwt);
         try {
             UserDetails user = userService.loadUserByUsername(username);
+            if (!user.isEnabled()) {
+                filterChain.doFilter(request, response);
+                return;
+            }
             UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
                     user, null, user.getAuthorities()
             );

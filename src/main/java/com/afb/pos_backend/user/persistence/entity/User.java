@@ -59,6 +59,13 @@ public class User extends Auditable implements UserDetails {
         return this.username;
     }
 
+    // Un usuario borrado lógicamente (active = false) no puede autenticarse.
+    // Se considera activo cuando el valor es nulo para no bloquear registros antiguos.
+    @Override
+    public boolean isEnabled() {
+        return !Boolean.FALSE.equals(this.active);
+    }
+
     @PrePersist
     protected void onCreate() {
         if (this.active == null) {
