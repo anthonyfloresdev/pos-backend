@@ -12,12 +12,14 @@ import com.sendgrid.helpers.mail.objects.Content;
 import com.sendgrid.helpers.mail.objects.Email;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
+import com.afb.pos_backend.common.email.branding.EmailLogo;
+import com.afb.pos_backend.common.email.branding.EmailLogoProvider;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
+import java.util.Optional;
 import java.util.Base64;
 
 @Component
@@ -26,11 +28,13 @@ public class EmailSenderSendGrid implements EmailSender {
     private final SendGrid mailSender;
     private final TemplateEngine templateEngine;
     private final String fromEmail;
+    private final EmailLogoProvider logoProvider;
 
-    public EmailSenderSendGrid(@Value("${app.send-grid-key}") String apiKey, @Value("${app.send-grid-from}") String fromEmail, TemplateEngine templateEngine) {
+    public EmailSenderSendGrid(@Value("${app.send-grid-key}") String apiKey, @Value("${app.send-grid-from}") String fromEmail, TemplateEngine templateEngine, EmailLogoProvider logoProvider) {
         this.mailSender = new SendGrid(apiKey);
         this.fromEmail = fromEmail;
         this.templateEngine = templateEngine;
+        this.logoProvider = logoProvider;
     }
 
     @Async
@@ -60,10 +64,9 @@ public class EmailSenderSendGrid implements EmailSender {
     @Async
     public void sendHtmlEmailWithLogo(String to, String subject, String templateName, Context context) {
         try {
-            // For add image logo of company -> Name of variable imageLogo for thymeleaf template.
-            // The logo.png file must exist in the resources/static folder.
-            ClassPathResource logoResource = new ClassPathResource("static/logo.png");
-            boolean logoExists = logoResource.exists();
+            // El logo se referencia en la plantilla como cid:logoImage (ver EmailLogoProvider).
+            Optional<EmailLogo> logo = logoProvider.getLogo();
+            boolean logoExists = logo.isPresent();
             context.setVariable("logoExists", logoExists);
 
             String htmlContent = templateEngine.process(templateName, context);
@@ -76,15 +79,15 @@ public class EmailSenderSendGrid implements EmailSender {
 
 
             if (logoExists) {
-                byte[] logoBytes = logoResource.getInputStream().readAllBytes();
-                String encodedLogo = Base64.getEncoder().encodeToString(logoBytes);
+                EmailLogo logoFile = logo.get();
+                String encodedLogo = Base64.getEncoder().encodeToString(logoFile.content());
 
                 Attachments logoAttachment = new Attachments();
                 logoAttachment.setContent(encodedLogo);
-                logoAttachment.setType("image/png");
-                logoAttachment.setFilename("logo.png");
+                logoAttachment.setType(logoFile.contentType());
+                logoAttachment.setFilename(logoFile.fileName());
                 logoAttachment.setDisposition("inline");
-                logoAttachment.setContentId("logoImage");
+                logoAttachment.setContentId(EmailLogo.CONTENT_ID);
 
                 mail.addAttachments(logoAttachment);
             }

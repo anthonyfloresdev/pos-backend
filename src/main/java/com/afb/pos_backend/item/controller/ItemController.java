@@ -27,21 +27,34 @@ public class ItemController {
         return ResponseEntity.status(HttpStatus.OK).body(service.createItem(item));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    /**
+     * Artículos activos del usuario autenticado, ordenados por nombre.
+     * Filtros opcionales: tipo (PRODUCT o SERVICE) y búsqueda por nombre o código.
+     * Un ADMIN puede indicar el parámetro username para consultar los de otro usuario.
+     */
     @GetMapping(path = "", produces = {MediaType.APPLICATION_JSON_VALUE})
-    public ResponseEntity<Page<ItemDTO>> getAllItems(
+    public ResponseEntity<Page<ItemDTO>> getItems(
+            @RequestParam(value = "type", required = false) ItemType type,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String username,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "5") int size,
-            @RequestParam(value = "type", required = false) ItemType type) {
-        Page<ItemDTO> items;
-        if (type == null) {
-            items = service.getAllItems(page, size);
-        } else {
-            items = service.getAllItems(page, size, type);
-        }
-        return ResponseEntity.status(HttpStatus.OK).body(items);
+            @RequestParam(defaultValue = "5") int size) {
+        return ResponseEntity.status(HttpStatus.OK).body(service.getItems(username, type, search, page, size));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping(path = "/all", produces = {MediaType.APPLICATION_JSON_VALUE})
+    public ResponseEntity<Page<ItemDTO>> getAllItems(
+            @RequestParam(value = "type", required = false) ItemType type,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size) {
+        return ResponseEntity.status(HttpStatus.OK).body(service.getAllItems(type, page, size));
+    }
+
+    /**
+     * @deprecated Usar GET /v1/items. Se mantiene por compatibilidad con versiones anteriores de la app.
+     */
+    @Deprecated
     @GetMapping(path = "/byUser/{username}", produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<Page<ItemDTO>> getAllItemsByUser(
             @RequestParam(required = false) String search,
@@ -49,28 +62,20 @@ public class ItemController {
             @RequestParam(defaultValue = "5") int size,
             @RequestParam(value = "type", required = false) ItemType type,
             @PathVariable String username) {
-        Page<ItemDTO> items;
-
-        if (type != null && search != null) {
-            items = service.getAllItemsOfUser(page, size, type, username, search);
-        } else if (type != null) {
-            items = service.getAllItemsOfUser(page, size, type, username);
-        } else {
-            items = service.getAllItemsOfUser(page, size, username);
-        }
-
-        return ResponseEntity.status(HttpStatus.OK).body(items);
+        return ResponseEntity.status(HttpStatus.OK).body(service.getItems(username, type, search, page, size));
     }
 
+    /**
+     * @deprecated Usar GET /v1/items?search=. Se mantiene por compatibilidad con versiones anteriores de la app.
+     */
+    @Deprecated
     @GetMapping(path = "/byUser/{username}/all", produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<Page<ItemDTO>> getAllItemsByUserAndSearch(
             @PathVariable String username,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "5") int size,
             @RequestParam String search) {
-        Page<ItemDTO> items;
-        items = service.getAllItemsOfUserAndSearch(page, size, username, search);
-        return ResponseEntity.status(HttpStatus.OK).body(items);
+        return ResponseEntity.status(HttpStatus.OK).body(service.getItems(username, null, search, page, size));
     }
 
     @GetMapping(path = "/{id}", produces = {MediaType.APPLICATION_JSON_VALUE})

@@ -4,7 +4,8 @@ import com.afb.pos_backend.common.constant.MessageConstant;
 import com.afb.pos_backend.common.email.service.EmailSender;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
+import com.afb.pos_backend.common.email.branding.EmailLogo;
+import com.afb.pos_backend.common.email.branding.EmailLogoProvider;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.thymeleaf.TemplateEngine;
@@ -15,6 +16,7 @@ import javax.activation.DataSource;
 import javax.mail.*;
 import javax.mail.internet.*;
 import javax.mail.util.ByteArrayDataSource;
+import java.util.Optional;
 import java.util.Properties;
 
 @Component
@@ -24,6 +26,7 @@ public class EmailSenderSMTP implements EmailSender {
     private final Session session;
     private final TemplateEngine templateEngine;
     private final String fromEmail;
+    private final EmailLogoProvider logoProvider;
 
     public EmailSenderSMTP(@Value("${app.smtp.host}") String host,
                            @Value("${app.smtp.port}") String port,
@@ -31,9 +34,11 @@ public class EmailSenderSMTP implements EmailSender {
                            @Value("${app.smtp.password}") String password,
                            @Value("${app.smtp.from}") String fromEmail,
                            @Value("${app.smtp.secure:false}") boolean secure,
-                           TemplateEngine templateEngine) {
+                           TemplateEngine templateEngine,
+                           EmailLogoProvider logoProvider) {
         this.fromEmail = fromEmail;
         this.templateEngine = templateEngine;
+        this.logoProvider = logoProvider;
 
         Properties props = new Properties();
         props.put("mail.smtp.host", host);
@@ -76,8 +81,8 @@ public class EmailSenderSMTP implements EmailSender {
     @Override
     public void sendHtmlEmailWithLogo(String to, String subject, String templateName, Context context) {
         try {
-            ClassPathResource logoResource = new ClassPathResource("static/logo.png");
-            boolean logoExists = logoResource.exists();
+            Optional<EmailLogo> logo = logoProvider.getLogo();
+            boolean logoExists = logo.isPresent();
             context.setVariable("logoExists", logoExists);
 
             String htmlContent = templateEngine.process(templateName, context);
@@ -95,11 +100,11 @@ public class EmailSenderSMTP implements EmailSender {
                 multipart.addBodyPart(htmlPart);
 
                 MimeBodyPart logoPart = new MimeBodyPart();
-                byte[] logoBytes = logoResource.getInputStream().readAllBytes();
-                DataSource logoDataSource = new ByteArrayDataSource(logoBytes, "image/png");
+                EmailLogo logoFile = logo.get();
+                DataSource logoDataSource = new ByteArrayDataSource(logoFile.content(), logoFile.contentType());
                 logoPart.setDataHandler(new DataHandler(logoDataSource));
-                logoPart.setHeader("Content-ID", "<logoImage>");
-                logoPart.setHeader("Content-Type", "image/png");
+                logoPart.setHeader("Content-ID", "<" + EmailLogo.CONTENT_ID + ">");
+                logoPart.setHeader("Content-Type", logoFile.contentType());
                 logoPart.setHeader("Content-Disposition", "inline");
                 multipart.addBodyPart(logoPart);
 

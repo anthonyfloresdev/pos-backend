@@ -12,4 +12,9 @@ import lombok.Setter;
 public class PaymentMethodDTO {
     private String code;
     private String description;
+
+    /**
+     * Indica si es el método de canje: permite monto 0 y exige el motivo.
+     */
+    private Boolean exchange;
 }

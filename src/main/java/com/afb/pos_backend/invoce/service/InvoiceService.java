@@ -9,11 +9,28 @@ import java.time.LocalDate;
 public interface InvoiceService {
     InvoiceDTO createInvoice(InvoiceDTO invoice);
 
+    /**
+     * Todas las facturas de todos los usuarios (uso exclusivo de ADMIN), de la más reciente a la más antigua.
+     */
     Page<InvoiceDTO> getAllInvoices(int page, int size);
 
-    Page<InvoiceDTO> getAllInvoicesOfUser(int page, int size, String username, LocalDate initialDate, LocalDate endDate);
+    /**
+     * Facturas no anuladas del usuario dentro del rango de fechas, de la más reciente a la más antigua.
+     *
+     * @param username usuario dueño; nulo o vacío para el usuario autenticado (solo ADMIN puede indicar otro).
+     */
+    Page<InvoiceDTO> getInvoices(String username, LocalDate initialDate, LocalDate endDate, int page, int size);
 
-    BigDecimal getTotalAmountInvoicesOfUser(String username, LocalDate initialDate, LocalDate endDate);
+    /**
+     * Monto total de las facturas no anuladas del usuario dentro del rango de fechas.
+     * Es independiente de la paginación del listado.
+     */
+    BigDecimal getTotalAmount(String username, LocalDate initialDate, LocalDate endDate);
+
+    /**
+     * Cantidad de facturas no anuladas del usuario dentro del rango de fechas.
+     */
+    long countInvoices(String username, LocalDate initialDate, LocalDate endDate);
 
     InvoiceDTO getInvoice(String uid);
 

@@ -2,6 +2,7 @@ package com.afb.pos_backend.item.service.implement;
 
 import com.afb.pos_backend.common.constant.MessageConstant;
 import com.afb.pos_backend.common.dto.ItemType;
+import com.afb.pos_backend.common.pagination.PaginationUtils;
 import com.afb.pos_backend.common.security.CurrentUserProvider;
 import com.afb.pos_backend.config.exception.model.BadRequestException;
 import com.afb.pos_backend.config.exception.model.DuplicateResourceException;
@@ -9,13 +10,15 @@ import com.afb.pos_backend.config.exception.model.NotFoundException;
 import com.afb.pos_backend.item.dto.ItemDTO;
 import com.afb.pos_backend.item.persistence.entity.Item;
 import com.afb.pos_backend.item.persistence.repository.ItemRepository;
+import com.afb.pos_backend.item.persistence.specification.ItemSpecification;
 import com.afb.pos_backend.item.service.ItemService;
 import lombok.AllArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +27,12 @@ import org.springframework.transaction.annotation.Transactional;
 @AllArgsConstructor
 @Log4j2
 public class ItemServiceImplementation implements ItemService {
+    // Orden alfabético por nombre; el id desempata para que la paginación sea estable.
+    private static final Sort DEFAULT_SORT = Sort.by(
+            Sort.Order.asc("name").ignoreCase(),
+            Sort.Order.asc("id")
+    );
+
     private final ItemRepository repository;
     private final ModelMapper mapper;
     private final CurrentUserProvider currentUser;
@@ -62,56 +71,24 @@ public class ItemServiceImplementation implements ItemService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ItemDTO> getAllItems(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Item> itemsEntities = repository.findAll(pageable);
+    public Page<ItemDTO> getAllItems(ItemType type, int page, int size) {
+        Pageable pageable = PaginationUtils.of(page, size, DEFAULT_SORT);
+        Page<Item> itemsEntities = repository.findAll(Specification.allOf(ItemSpecification.ofType(type)), pageable);
         return itemsEntities.map(itemEntity -> mapper.map(itemEntity, ItemDTO.class));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ItemDTO> getAllItems(int page, int size, ItemType type) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Item> itemsEntities = repository.findByType(pageable, type);
-        return itemsEntities.map(itemEntity -> mapper.map(itemEntity, ItemDTO.class));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<ItemDTO> getAllItemsOfUser(int page, int size, String username) {
+    public Page<ItemDTO> getItems(String username, ItemType type, String search, int page, int size) {
         String owner = currentUser.resolveOwner(username);
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Item> itemsEntities = repository.findByCreatedBy(pageable, owner);
-        return itemsEntities.map(itemEntity -> mapper.map(itemEntity, ItemDTO.class));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String username) {
-        String owner = currentUser.resolveOwner(username);
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Item> itemsEntities = repository.findByTypeAndCreatedByAndActiveTrue(pageable, type, owner);
-        return itemsEntities.map(itemEntity -> mapper.map(itemEntity, ItemDTO.class));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<ItemDTO> getAllItemsOfUser(int page, int size, ItemType type, String username, String search) {
-        String owner = currentUser.resolveOwner(username);
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Item> itemsEntities = repository.findByTypeAndCreatedByAndActiveTrueAndNameContainingIgnoreCase(pageable, type, owner, search);
-        return itemsEntities.map(itemEntity -> mapper.map(itemEntity, ItemDTO.class));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<ItemDTO> getAllItemsOfUserAndSearch(int page, int size, String username, String search) {
-        if (search == null) {
-            throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "parámetro de búsqueda"));
-        }
-        String owner = currentUser.resolveOwner(username);
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Item> itemsEntities = repository.findByCreatedByAndActiveTrueAndNameContainingIgnoreCase(pageable, owner, search);
+        Specification<Item> specification = Specification.allOf(
+                ItemSpecification.ownedBy(owner),
+                ItemSpecification.active(),
+                ItemSpecification.ofType(type),
+                ItemSpecification.matches(search)
+        );
+        Pageable pageable = PaginationUtils.of(page, size, DEFAULT_SORT);
+        Page<Item> itemsEntities = repository.findAll(specification, pageable);
         return itemsEntities.map(itemEntity -> mapper.map(itemEntity, ItemDTO.class));
     }
 

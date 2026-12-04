@@ -2,171 +2,173 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Factura</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light">
+    <title th:text="${invoice.paymentMethod.exchange} ? 'Comprobante de canje' : 'Comprobante de compra'">Comprobante de compra</title>
+    <!--/* Tipografía de títulos configurable (BRAND_TITLE_FONT); donde no cargue se usan las alternativas de la lista. */-->
+    <link th:if="${brand.titleFontUrl != null}" th:href="${brand.titleFontUrl}" rel="stylesheet">
     <style>
-        body {
-          font-family: 'Helvetica', 'Arial', sans-serif;
-          background-color: #f4f4f7;
-          margin: 0;
-          padding: 0;
-          color: #333;
-        }
-        .container {
-          max-width: 700px;
-          margin: 30px auto;
-          background-color: #ffffff;
-          padding: 30px;
-          border-radius: 8px;
-          box-shadow: 0px 2px 8px rgba(0,0,0,0.1);
-        }
-        .header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 30px;
-        }
-        .header img {
-          max-height: 60px;
-        }
-        h1 {
-          color: #F69D1C;
-          font-size: 28px;
-          margin: 0;
-        }
-        .section-title {
-          font-size: 20px;
-          color: #F69D1C;
-          border-bottom: 2px solid #F69D1C;
-          padding-bottom: 5px;
-          margin-bottom: 15px;
-        }
-        .client-info, .invoice-info {
-          margin-bottom: 25px;
-        }
-        .client-info p, .invoice-info p {
-          margin: 4px 0;
-        }
-        .invoice-details {
-          margin-bottom: 25px;
-        }
-        .table-container {
-          overflow-x: auto;
-          -webkit-overflow-scrolling: touch; /* smooth scrolling en iOS */
-          margin-top: 10px;
-        }
-        .invoice-details table {
-          width: 100%;
-          border-collapse: collapse;
-          min-width: 600px; /* asegura ancho mínimo */
-        }
-        .invoice-details th, .invoice-details td {
-          border: 1px solid #ddd;
-          padding: 10px;
-          text-align: left;
-        }
-        .invoice-details th {
-          background-color: #F69D1C;
-          color: #fff;
-        }
-        .totals {
-          margin-top: 20px;
-          text-align: right;
-        }
-        .totals p {
-          font-size: 18px;
-          margin: 5px 0;
-        }
-        .footer {
-          text-align: center;
-          margin-top: 40px;
-          color: #777;
-          font-size: 12px;
-        }
-
-        /* Responsive */
+        /* Solo ajustes para pantallas pequeñas; el resto de estilos va en línea para los clientes de correo. */
         @media screen and (max-width: 600px) {
-          .header {
-            flex-direction: column;
-            align-items: flex-start;
-          }
-          h1 {
-            font-size: 24px;
-          }
-          .section-title {
-            font-size: 18px;
-          }
-          .invoice-details th, .invoice-details td {
-            font-size: 14px;
-            padding: 8px;
-          }
-          .totals p {
-            font-size: 16px;
-          }
+            .content { padding-left: 20px !important; padding-right: 20px !important; }
+            .meta-cell { display: block !important; width: 100% !important; padding-bottom: 14px !important; }
+            .total-amount { font-size: 34px !important; }
         }
     </style>
 </head>
-<body>
-<div class="container">
-    <div class="header">
-        <img th:if="${logoExists}"  th:src="@{'cid:logoImage'}"
-             alt="Logo de la empresa">
-        <h1>Factura</h1>
-    </div>
+<!--/*
+    Plantilla del comprobante enviado al cliente.
+    Variables: invoice (InvoiceDTO), brand (EmailBrandTheme), logoExists, companyName, companyAddress, companyPhone, companyEmail.
+    Los colores, la tipografía de títulos, la franja y el logo se configuran por variables de entorno (BRAND_*, APP_LOGO_PATH).
+    Montos con el mismo formato que la app: ₡1,234.50 (coma de miles, punto decimal).
+*/-->
+<body style="margin:0; padding:0; background-color:#F2F2F2;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F2F2F2" style="background-color:#F2F2F2;">
+    <tr>
+        <td align="center" style="padding:24px 12px;">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:600px;">
 
-    <div class="invoice-info">
-        <p><strong>ID Factura:</strong> <span th:text="${invoice.id}">#9999999999</span></p>
-        <p><strong>Fecha:</strong> <span th:text="${invoice.getDateFormatted()}">YYYY-MM-DD</span></p>
-        <p><strong>Medio de pago:</strong> <span th:text="${invoice.paymentMethod.description}">Método de pago</span></p>
-    </div>
-
-    <div class="client-info">
-        <div class="section-title">Cliente</div>
-        <p><strong>Nombre:</strong> <span th:text="${invoice.client.completeName}">Cliente</span></p>
-        <p><strong>Email:</strong> <span th:text="${invoice.client.email}">correo@cliente.com</span></p>
-        <p th:if="${invoice.client.phoneNumber != null}"><strong>Teléfono:</strong> <span th:text="${invoice.client.phoneNumber}">9999-9999</span></p>
-    </div>
-
-    <div class="invoice-details">
-        <div class="section-title">Detalles de la factura</div>
-        <div class="table-container">
-            <table>
-                <thead>
+                <!--/* Encabezado */-->
                 <tr>
-                    <th>Código</th>
-                    <th>Producto/Servicio</th>
-                    <th>Cantidad</th>
-                    <th>Subtotal</th>
-                    <th>Total</th>
+                    <td align="center" th:attr="bgcolor=${brand.headerColor}"
+                        th:style="|background-color:${brand.headerColor}; padding:28px 24px 24px;|">
+                        <img th:if="${logoExists}" th:src="@{'cid:logoImage'}" src="cid:logoImage"
+                             width="120" th:alt="${companyName}" alt="Logo"
+                             style="display:block; width:120px; max-width:120px; height:auto; border:0; outline:none;">
+                        <div th:unless="${logoExists}" th:text="${companyName}"
+                             th:style="|font-family:${brand.titleFontStack}; font-size:28px; font-weight:600; color:${brand.headerTextColor};|">
+                            Empresa
+                        </div>
+                    </td>
                 </tr>
-                </thead>
-                <tbody>
-                <tr th:each="detail : ${invoice.details}">
-                    <td th:text="${detail.item.code}">PROD-001</td>
-                    <td th:text="${detail.item.name}">TEST</td>
-                    <td th:text="${detail.amount}">1</td>
-                    <td th:text="${detail.subtotal}">4500.00</td>
-                    <td th:text="${detail.total}">4500.00</td>
+
+                <!--/* Franja decorativa de dos colores (BRAND_SHOW_STRIPE) o una línea simple del color de acento */-->
+                <tr>
+                    <td style="padding:0; line-height:0; font-size:0;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr th:if="${brand.showStripe}">
+                                <td th:each="color : ${brand.stripeColors}" height="8"
+                                    th:attr="bgcolor=${color}" th:style="|height:8px; background-color:${color};|"></td>
+                            </tr>
+                            <tr th:unless="${brand.showStripe}">
+                                <td height="4" th:attr="bgcolor=${brand.primaryColor}"
+                                    th:style="|height:4px; background-color:${brand.primaryColor};|"></td>
+                            </tr>
+                        </table>
+                    </td>
                 </tr>
-                </tbody>
+
+                <!--/* Cuerpo */-->
+                <tr>
+                    <td class="content" bgcolor="#FFFFFF" style="background-color:#FFFFFF; padding:36px 40px 12px; font-family:Helvetica,Arial,sans-serif; color:#1A1A1A;">
+                        <h1 th:text="|Hola, ${invoice.client.completeName}|"
+                            th:style="|margin:0 0 8px; font-family:${brand.titleFontStack}; font-size:28px; line-height:1.2; font-weight:600; color:#000000;|">
+                            Hola, Cliente
+                        </h1>
+                        <p th:if="${invoice.paymentMethod.exchange}" style="margin:0 0 28px; font-size:16px; line-height:1.5; color:#6B6B6B;">
+                            Gracias por tu visita. Este es el comprobante del canje que acordamos.
+                        </p>
+                        <p th:unless="${invoice.paymentMethod.exchange}" style="margin:0 0 28px; font-size:16px; line-height:1.5; color:#6B6B6B;">
+                            Gracias por tu visita. Este es el detalle de tu compra.
+                        </p>
+
+                        <!--/* Datos generales */-->
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:8px;">
+                            <tr>
+                                <td class="meta-cell" width="50%" valign="top" style="padding:0 12px 16px 0;">
+                                    <div style="font-size:13px; color:#6B6B6B;">Fecha</div>
+                                    <div th:text="${#temporals.format(invoice.date, 'd ''de'' MMMM ''de'' yyyy')}" style="font-size:16px; color:#1A1A1A;">3 de diciembre de 2026</div>
+                                </td>
+                                <td class="meta-cell" width="50%" valign="top" style="padding:0 0 16px;">
+                                    <div style="font-size:13px; color:#6B6B6B;">Método de pago</div>
+                                    <div th:text="${invoice.paymentMethod.description}" style="font-size:16px; color:#1A1A1A;">Efectivo</div>
+                                </td>
+                            </tr>
+                            <tr th:if="${invoice.client.email != null or invoice.client.phoneNumber != null}">
+                                <td class="meta-cell" width="50%" valign="top" style="padding:0 12px 16px 0;">
+                                    <th:block th:if="${invoice.client.email != null}">
+                                        <div style="font-size:13px; color:#6B6B6B;">Correo electrónico</div>
+                                        <div th:text="${invoice.client.email}" style="font-size:16px; color:#1A1A1A; word-break:break-all;">cliente@correo.com</div>
+                                    </th:block>
+                                </td>
+                                <td class="meta-cell" width="50%" valign="top" style="padding:0 0 16px;">
+                                    <th:block th:if="${invoice.client.phoneNumber != null}">
+                                        <div style="font-size:13px; color:#6B6B6B;">Teléfono</div>
+                                        <div th:text="${invoice.client.phoneNumber}" style="font-size:16px; color:#1A1A1A;">8888-8888</div>
+                                    </th:block>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!--/* Detalle */-->
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:2px solid #000000;">
+                            <tr th:each="detail : ${invoice.details}">
+                                <td valign="top" style="padding:16px 12px 16px 0; border-bottom:1px solid #ECECEC;">
+                                    <div th:text="${detail.item.name}" style="font-size:16px; font-weight:bold; color:#1A1A1A;">Corte clásico</div>
+                                    <div th:text="|Cantidad: ${detail.amount}|" style="font-size:14px; color:#6B6B6B; padding-top:2px;">Cantidad: 1</div>
+                                </td>
+                                <td valign="top" align="right" style="padding:16px 0; border-bottom:1px solid #ECECEC; white-space:nowrap;">
+                                    <span th:text="|₡${#numbers.formatDecimal(detail.total, 1, 'COMMA', 2, 'POINT')}|" style="font-size:16px; color:#1A1A1A;">₡8,000.00</span>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!--/* Motivo del canje */-->
+                        <table th:if="${invoice.paymentMethod.exchange and invoice.concept != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;">
+                            <tr>
+                                <td th:attr="bgcolor=${brand.primarySoftColor}"
+                                    th:style="|background-color:${brand.primarySoftColor}; border-left:4px solid ${brand.primaryColor}; padding:14px 16px;|">
+                                    <div style="font-size:13px; color:#6B6B6B;">Motivo del canje</div>
+                                    <div th:text="${invoice.concept}" style="font-size:15px; line-height:1.5; color:#1A1A1A; padding-top:2px;">Instalación del sistema de agua.</div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!--/* Totales */-->
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;">
+                            <tr th:if="${invoice.subtotal != null and invoice.subtotal.compareTo(invoice.total) != 0}">
+                                <td align="right" style="padding-bottom:6px; font-size:15px; color:#6B6B6B;">
+                                    Subtotal
+                                    <span th:text="|₡${#numbers.formatDecimal(invoice.subtotal, 1, 'COMMA', 2, 'POINT')}|" style="color:#1A1A1A; padding-left:8px;">₡8,000.00</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td align="right" style="font-size:15px; color:#6B6B6B;">Total</td>
+                            </tr>
+                            <tr>
+                                <td align="right" style="padding-bottom:28px;">
+                                    <span class="total-amount" th:text="|₡${#numbers.formatDecimal(invoice.total, 1, 'COMMA', 2, 'POINT')}|"
+                                          th:style="|font-family:${brand.titleFontStack}; font-size:42px; line-height:1.1; font-weight:600; color:#000000;|">
+                                        ₡8,000.00
+                                    </span>
+                                    <div th:style="|width:56px; height:4px; background-color:${brand.primaryColor}; margin:8px 0 0 auto; font-size:0; line-height:0;|">&nbsp;</div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!--/* Pie */-->
+                <tr>
+                    <td align="center" th:attr="bgcolor=${brand.headerColor}"
+                        th:style="|background-color:${brand.headerColor}; padding:28px 24px; font-family:Helvetica,Arial,sans-serif; font-size:14px; line-height:1.7; color:${brand.headerMutedColor};|">
+                        <div th:text="${companyName}"
+                             th:style="|font-family:${brand.titleFontStack}; font-size:18px; font-weight:500; color:${brand.headerAccentColor}; padding-bottom:6px;|">Empresa</div>
+                        <div th:if="${companyAddress != null and !#strings.isEmpty(companyAddress)}" th:text="${companyAddress}">Dirección</div>
+                        <div th:if="${companyPhone != null and !#strings.isEmpty(companyPhone)}">
+                            <a th:href="|tel:${companyPhone}|" th:text="${companyPhone}" href="tel:"
+                               th:style="|color:${brand.headerTextColor}; text-decoration:none;|">+506 0000-0000</a>
+                        </div>
+                        <div th:if="${companyEmail != null and !#strings.isEmpty(companyEmail)}">
+                            <a th:href="|mailto:${companyEmail}|" th:text="${companyEmail}" href="mailto:"
+                               th:style="|color:${brand.headerTextColor}; text-decoration:none;|">correo@empresa.com</a>
+                        </div>
+                    </td>
+                </tr>
             </table>
-        </div>
-    </div>
-
-    <div class="totals">
-        <p><strong>Subtotal:</strong> <span th:text="${invoice.subtotal}">4500.00</span></p>
-        <p><strong>Total:</strong> <span th:text="${invoice.total}">4500.00</span></p>
-    </div>
-
-    <div class="footer">
-        <p>
-            Gracias por su preferencia. <br>
-            <span th:text="${companyName}">Nombre  de la empresa</span> |
-            <span th:text="${companyAddress}">Dirección de la empresa</span> |
-            <span th:text="${companyPhone}">+000 0000-0000</span> |
-            <span th:text="${companyEmail}">correo@empresa.com</span>
-        </p>
-    </div>
-</div>
+        </td>
+    </tr>
+</table>
 </body>
 </html>

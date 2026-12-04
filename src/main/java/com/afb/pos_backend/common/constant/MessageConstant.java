@@ -11,6 +11,7 @@ public class MessageConstant {
 
     // Customs errors
     public static final String BAD_REQUEST_TYPE_ITEM = "El tipo de artículo %s no es permitido.";
+    public static final String AMOUNT_GREATER_THAN_ZERO_ERROR = "El total y el monto de cada detalle deben ser mayores a 0. Para registrar algo sin cobro use el método de pago Canje.";
 
     // Message error send email
     public static final String ERROR_MESSAGE_SEND_HTML_EMAIL = "Error al intentar enviar el correo para {}: {}";

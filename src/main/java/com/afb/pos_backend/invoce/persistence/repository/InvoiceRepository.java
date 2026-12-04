@@ -1,9 +1,8 @@
 package com.afb.pos_backend.invoce.persistence.repository;
 
 import com.afb.pos_backend.invoce.persistence.entity.Invoice;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,8 +14,7 @@ import java.time.LocalDateTime;
 
 
 @Repository
-public interface InvoiceRepository extends JpaRepository<Invoice, String> {
-    Page<Invoice> findByCreatedByAndDateBetweenAndAnnulledFalse(Pageable pageable, String uid, LocalDateTime initialDate, LocalDateTime endDate);
+public interface InvoiceRepository extends JpaRepository<Invoice, String>, JpaSpecificationExecutor<Invoice> {
 
     @Transactional
     @Modifying

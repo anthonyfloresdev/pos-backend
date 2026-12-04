@@ -94,15 +94,36 @@ COMPANY_EMAIL=info@miempresa.com
 
 # APPLICATION -> Lo puedes personalizar para usar el contexto que gustes
 CONTEXT_PATH_URL=/api 
+
+# BRAND (diseño de los correos; todas opcionales)
+BRAND_PRIMARY_COLOR="#F69D1C"
+BRAND_HEADER_COLOR="#000000"
+BRAND_TITLE_FONT="Oswald, 'Arial Narrow', Arial, sans-serif"
+BRAND_SHOW_STRIPE=true
+# APP_LOGO_PATH=/ruta/al/logo.png
 ```
 
-### 3. Configurar Logo de Empresa (Opcional)
+> El archivo `.env` se lee en **UTF-8**, así que puedes usar tildes y ñ (por ejemplo `San José`).
+> Las variables de entorno del sistema (las que pasa Docker) tienen prioridad sobre el `.env`.
 
-Para mostrar el logo de tu empresa en los correos de factura:
+### 3. Personalizar la marca de los correos (Opcional)
 
-1. Coloca tu logo en: `src/main/resources/static/logo.png`
-2. Formato recomendado: PNG, máximo 200x100px
-3. Si no existe el archivo, los correos se envían sin logo
+El correo de comprobante se adapta a cada cliente sin modificar la plantilla:
+
+| Variable | Descripción | Por defecto |
+|----------|-------------|-------------|
+| `BRAND_PRIMARY_COLOR` | Color de acento (línea del total, franja, caja del motivo de canje). Formato `#RRGGBB`. | `#2E6DB4` |
+| `BRAND_HEADER_COLOR` | Fondo del encabezado y del pie. El color del texto se ajusta solo (claro u oscuro). | `#1F1F1F` |
+| `BRAND_TITLE_FONT` | Lista CSS de tipografías para títulos y total. La primera se carga de Google Fonts; si el cliente de correo no la soporta se usan las siguientes. | Helvetica, Arial |
+| `BRAND_SHOW_STRIPE` | Muestra una franja decorativa con los dos colores bajo el encabezado. Si es `false` se muestra una línea simple del color de acento. | `false` |
+| `APP_LOGO_PATH` | Ruta a un archivo de logo (PNG o JPG) fuera del proyecto, útil para usar la misma imagen de Docker con otro cliente montando el archivo como volumen. | `src/main/resources/static/logo.png` |
+
+Logo:
+
+1. Coloca el logo en `src/main/resources/static/logo.png` o indica su ruta en `APP_LOGO_PATH`.
+2. Formato recomendado: PNG, alrededor de 240x240px (se muestra a 120px de ancho).
+3. Si no hay logo, el encabezado muestra el nombre de la empresa (`COMPANY_NAME`).
+4. Para que el logo se integre con el encabezado, usa en `BRAND_HEADER_COLOR` el mismo color de fondo del logo.
 
 ### 4. Ejecutar con Docker Compose
 
