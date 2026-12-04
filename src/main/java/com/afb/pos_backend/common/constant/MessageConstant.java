@@ -29,5 +29,16 @@ public class MessageConstant {
 
     public static final String NO_STOCK_ERROR_MESSAGE = "No hay inventario suficiente para el producto \"%s\".";
 
+    // Expenses
+    public static final String EXPENSE_AMOUNT_GREATER_THAN_ZERO_ERROR = "El monto del gasto debe ser mayor a 0.";
+    public static final String EXPENSE_ALREADY_ANNULLED_ERROR = "El gasto ya está anulado.";
+    public static final String EXPENSE_ITEM_NOT_PRODUCT_ERROR = "El artículo \"%s\" no es un producto. Solo los productos tienen inventario.";
+    public static final String EXPENSE_ITEM_WITHOUT_INVENTORY_ERROR = "El producto \"%s\" no tiene inventario registrado.";
+    public static final String EXPENSE_ANNUL_STOCK_ERROR = "No se puede anular el gasto: el stock actual de \"%s\" es menor a la cantidad comprada.";
+    public static final String EXPENSE_CATEGORY_NOT_EDITABLE_ERROR = "Solo un administrador puede modificar las categorías predeterminadas.";
+    public static final String EXPENSE_EXCHANGE_METHOD_ERROR = "El método de pago Canje no aplica a los gastos.";
+    public static final String INVALID_PARAMETER_ERROR = "El campo %s no tiene un formato válido.";
+    public static final String DATE_RANGE_ERROR = "La fecha inicial no puede ser posterior a la fecha final.";
+
 
 }

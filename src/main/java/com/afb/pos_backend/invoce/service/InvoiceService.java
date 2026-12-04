@@ -1,10 +1,12 @@
 package com.afb.pos_backend.invoce.service;
 
 import com.afb.pos_backend.invoce.dto.InvoiceDTO;
+import com.afb.pos_backend.payment.dto.PaymentMethodTotalDTO;
 import org.springframework.data.domain.Page;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 public interface InvoiceService {
     InvoiceDTO createInvoice(InvoiceDTO invoice);
@@ -31,6 +33,11 @@ public interface InvoiceService {
      * Cantidad de facturas no anuladas del usuario dentro del rango de fechas.
      */
     long countInvoices(String username, LocalDate initialDate, LocalDate endDate);
+
+    /**
+     * Total facturado por método de pago dentro del rango de fechas (facturas no anuladas).
+     */
+    List<PaymentMethodTotalDTO> getTotalsByPaymentMethod(String username, LocalDate initialDate, LocalDate endDate);
 
     InvoiceDTO getInvoice(String uid);
 

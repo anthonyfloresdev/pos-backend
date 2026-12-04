@@ -12,7 +12,8 @@ import java.util.Optional;
 @AllArgsConstructor
 public class AuditorAwareImpl implements AuditorAware<String> {
 
-    private static final String SYSTEM_AUDITOR = "SYSTEM";
+    // Autor de los registros creados sin usuario autenticado (por ejemplo los datos iniciales de sql/init.sql).
+    public static final String SYSTEM_AUDITOR = "SYSTEM";
 
     private final CurrentUserProvider currentUser;
 
