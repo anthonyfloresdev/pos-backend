@@ -50,15 +50,21 @@ public class InvoiceController {
 
     @PostMapping(path = "", consumes = {MediaType.APPLICATION_JSON_VALUE}, produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<InvoiceDTO> createInvoice(@RequestBody @Valid InvoiceDTO invoice) {
+        // Se lee antes de crear: la factura creada no trae esta opción.
+        boolean emailRequested = !Boolean.FALSE.equals(invoice.getSendEmail());
         InvoiceDTO invoiceCreated = service.createInvoice(invoice);
-        if (invoiceCreated != null
-                && invoiceCreated.getClient().getEmail() != null
-                && !invoiceCreated.getClient().getEmail().isEmpty()
-                && !invoiceCreated.getClient().getEmail().isBlank()) {
+        if (emailRequested && hasEmail(invoiceCreated)) {
             sendEmailInvoice(invoiceCreated);
         }
 
         return ResponseEntity.status(HttpStatus.OK).body(invoiceCreated);
+    }
+
+    private boolean hasEmail(InvoiceDTO invoice) {
+        return invoice != null
+                && invoice.getClient() != null
+                && invoice.getClient().getEmail() != null
+                && !invoice.getClient().getEmail().isBlank();
     }
 
     /**

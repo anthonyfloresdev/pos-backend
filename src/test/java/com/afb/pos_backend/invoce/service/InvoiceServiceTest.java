@@ -116,6 +116,24 @@ public class InvoiceServiceTest {
     }
 
     @Test
+    @DisplayName("Usa los datos registrados del cliente, no los que llegan en la petición.")
+    void testUsesRegisteredClient() {
+        Client registered = new Client();
+        ClientDTO registeredDTO = new ClientDTO();
+        registeredDTO.setId("CLIENT-1");
+        registeredDTO.setEmail("registrado@correo.com");
+        when(clientRepository.findById("CLIENT-1")).thenReturn(Optional.of(registered));
+        when(mapper.map(registered, ClientDTO.class)).thenReturn(registeredDTO);
+
+        InvoiceDTO invoice = invoice("01", new BigDecimal("8000"), null);
+        invoice.getClient().setEmail("otro@correo.com");
+
+        service.createInvoice(invoice);
+
+        assertThat(invoice.getClient().getEmail()).isEqualTo("registrado@correo.com");
+    }
+
+    @Test
     @DisplayName("Un canje sin motivo se rechaza.")
     void testExchangeWithoutConcept() {
         InvoiceDTO invoice = invoice("CJ", BigDecimal.ZERO, "   ");

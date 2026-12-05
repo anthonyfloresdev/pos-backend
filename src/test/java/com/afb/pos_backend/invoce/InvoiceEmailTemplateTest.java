@@ -118,7 +118,6 @@ public class InvoiceEmailTemplateTest {
 
         assertThat(html).contains("₡1,234,567.50", "₡8,000.00", "₡1,242,567.50");
         assertThat(html).contains("Hola, Carlos Rodríguez", "3 de diciembre de 2026", "Efectivo");
-        assertThat(html).contains("Correo electrónico").doesNotContain(">Email<");
         assertThat(html).doesNotContain("17a12850");
         assertThat(html).doesNotContain("Motivo del canje");
     }
@@ -136,15 +135,14 @@ public class InvoiceEmailTemplateTest {
     }
 
     @Test
-    @DisplayName("Sin correo ni teléfono del cliente no muestra esas etiquetas.")
-    void testEmailWithoutClientContact() throws IOException {
+    @DisplayName("No muestra el correo ni el teléfono del cliente y avisa que no es factura electrónica.")
+    void testEmailWithoutClientContactAndWithNotice() throws IOException {
         InvoiceDTO invoice = invoice(new PaymentMethodDTO("06", "SINPE Móvil", false), null, new BigDecimal("5000"));
-        invoice.getClient().setEmail(null);
-        invoice.getClient().setPhoneNumber(null);
 
         String html = render(invoice, "sin-contacto.html");
 
-        assertThat(html).doesNotContain("Correo electrónico").doesNotContain(">Teléfono<");
+        assertThat(html).doesNotContain("carlos@correo.com", "8888-1234", "Correo electrónico", ">Teléfono<");
+        assertThat(html).contains("Este comprobante no sustituye una factura electrónica.");
     }
 
     @Test

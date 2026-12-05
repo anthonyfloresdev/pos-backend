@@ -3,6 +3,7 @@ package com.afb.pos_backend.invoce.dto;
 import com.afb.pos_backend.client.dto.ClientDTO;
 import com.afb.pos_backend.payment.dto.PaymentMethodDTO;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -53,6 +54,13 @@ public class InvoiceDTO {
      */
     @Size(max = 500, message = "El motivo no puede superar los 500 caracteres.")
     private String concept;
+
+    /**
+     * Indica si se envía el comprobante por correo al crear la factura (solo si el cliente tiene correo).
+     * No se guarda ni se devuelve. Si no viene se envía, por compatibilidad con versiones anteriores de la app.
+     */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Boolean sendEmail;
 
     // Date formatted dd-MM-yyyy
     public String getDateFormatted() {

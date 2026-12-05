@@ -1,5 +1,7 @@
 package com.afb.pos_backend.invoce.service.implement;
 
+import com.afb.pos_backend.client.dto.ClientDTO;
+import com.afb.pos_backend.client.persistence.entity.Client;
 import com.afb.pos_backend.client.persistence.repository.ClientRepository;
 import com.afb.pos_backend.common.constant.MessageConstant;
 import com.afb.pos_backend.common.dto.ItemType;
@@ -223,18 +225,17 @@ public class InvoiceServiceImplementation implements InvoiceService {
 
     /**
      * Valida que el cliente y los artículos referenciados en la factura existan y pertenezcan al usuario actual.
+     * Reemplaza el cliente recibido por el registrado, para que la respuesta y el correo usen sus datos reales.
      */
     private void validateReferences(InvoiceDTO invoice) {
         String clientId = invoice.getClient().getId();
         if (clientId == null || clientId.isBlank()) {
             throw new BadRequestException(String.format(MessageConstant.BAD_REQUEST_ERROR, "identificador del cliente"));
         }
-        boolean clientAccessible = clientRepository.findById(clientId)
+        Client client = clientRepository.findById(clientId)
                 .filter(currentUser::canAccess)
-                .isPresent();
-        if (!clientAccessible) {
-            throw new NotFoundException(String.format(MessageConstant.NOT_FOUND_ERROR, "cliente"));
-        }
+                .orElseThrow(() -> new NotFoundException(String.format(MessageConstant.NOT_FOUND_ERROR, "cliente")));
+        invoice.setClient(mapper.map(client, ClientDTO.class));
 
         for (InvoiceDetailDTO detail : invoice.getDetails()) {
             String itemId = detail.getItem().getId();
