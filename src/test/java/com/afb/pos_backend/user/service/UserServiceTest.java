@@ -24,6 +24,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -622,7 +623,7 @@ public class UserServiceTest {
         when(encoder.encode("nuevaClave123")).thenReturn("encodedNueva");
         when(userRepository.save(savedUserEntity)).thenReturn(savedUserEntity);
 
-        Instant before = Instant.now();
+        Instant before = Instant.now().truncatedTo(ChronoUnit.MILLIS);
         userService.updateUser(userForUpdate);
 
         assertThat(savedUserEntity.getPasswordChangedAt()).isNotNull();
